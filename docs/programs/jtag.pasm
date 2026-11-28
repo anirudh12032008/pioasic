@@ -4,6 +4,7 @@
 ; One FIFO word = one burst: [7:0] clocks - 1 (0 to 11), then 2 bits per clock, {TMS, TDI}.
 ; Because TMS travels with every bit, the host can walk any path through the TAP state
 ; machine; the engine knows nothing about TAP states. TDO bits come back right-justified.
+.side_set 1
 .wrap_target
         pull block        side 0
         out x, 8          side 0      ; number of clocks - 1

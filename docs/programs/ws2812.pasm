@@ -2,6 +2,7 @@
 ; Config: side_base = DIN (1 side-set bit), shift left, autopull 24,
 ;         tick = 10 per bit = 8 MHz (divider 7 + 128/256).
 ; A 0 bit is high for 2 ticks and a 1 bit for 7 ticks.
+.side_set 1
 .wrap_target
 bit:    out x, 1          side 0 [2]  ; end of the previous bit: low for 3 ticks
         jmp !x, zero      side 1 [1]  ; every bit starts high for 2 ticks

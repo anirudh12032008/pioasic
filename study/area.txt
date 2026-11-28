@@ -10,3 +10,8 @@ engine, 1-bit shifts               73682.443800 um2    4471 cells    625 flops
 engine, no ALU                     77951.500200 um2    4730 cells    625 flops
 engine, no CRC                     77982.458400 um2    5129 cells    593 flops
 engine, 8-deep FIFOs               102035.883600 um2    6317 cells    885 flops
+top: 4 eng, 64 instr               472466.660400 um2   29355 cells   3786 flops
+top: 4 eng, 96 instr               535744.918800 um2   32921 cells   4306 flops
+top: 4 eng, 128 instr              599356.573200 um2   35775 cells   4818 flops
+top: 3 eng, 64 instr               376519.336200 um2   22502 cells   3145 flops
+top: 2 eng, 64 instr               278180.973000 um2   16106 cells   2504 flops

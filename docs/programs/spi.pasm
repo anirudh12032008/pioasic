@@ -6,6 +6,7 @@
 
 ; ---- spi_cpha0: modes 0 and 2 ----
 .program spi_cpha0
+.side_set 1
 .wrap_target
         out pins, 1     side 0 [1]   ; change MOSI while SCK is in its idle state
         in pins, 1      side 1 [1]   ; sample MISO on the leading edge
@@ -13,6 +14,7 @@
 
 ; ---- spi_cpha1: modes 1 and 3 ----
 .program spi_cpha1
+.side_set 1
 .wrap_target
         out x, 1        side 0       ; stalls here, clock idle, when the TX FIFO is empty
         mov pins, x     side 1 [1]   ; change MOSI on the leading edge

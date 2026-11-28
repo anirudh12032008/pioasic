@@ -1,6 +1,6 @@
 # Hand-written programs (Phase 1)
 
-These were written by hand against instruction set v0 in [../architecture.md](../architecture.md), before any assembler or model existed. **None of them has been executed yet.** Phase 2 assembles and runs each one on the model, and any that fail get fixed there and listed in the verification write-up.
+These were written by hand against instruction set v0 in [../architecture.md](../architecture.md), before any assembler or model existed. Since Phase 2 every one of them assembles and runs on the Python model (`make test`). What had to change is listed in [../verification.md](../verification.md).
 
 | Protocol | File | Instructions | Helpers used |
 |---|---|---|---|
@@ -11,10 +11,10 @@ These were written by hand against instruction set v0 in [../architecture.md](..
 | WS2812 | [ws2812.pasm](ws2812.pasm) | 4 | none |
 | PS/2 device to host | [ps2_rx.pasm](ps2_rx.pasm) | 15 | timer, parity, flag |
 | JTAG TAP driver | [jtag.pasm](jtag.pasm) | 6 (2 streaming) | none |
-| Low-speed USB receive | [usb_ls_rx.pasm](usb_ls_rx.pasm) | 25 | timer, run counter, CRC, flag |
-| **All eight together** | | **89** | |
+| Low-speed USB receive | [usb_ls_rx.pasm](usb_ls_rx.pasm) | 28 | timer, run counter, CRC, flag |
+| **All eight together** | | **92** | |
 
-The instruction memory holds 64. All eight do not fit at once, and they do not need to: the three required protocols together (UART TX and RX, both SPI programs, I2C) take 39, and USB receive with UART TX and RX takes 40.
+The instruction memory holds 64. All eight do not fit at once, and they do not need to: the three required protocols together (UART TX and RX, both SPI programs, I2C) take 39, and USB receive with UART TX and RX takes 43.
 
 ## What writing them changed in the architecture
 

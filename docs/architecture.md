@@ -90,11 +90,11 @@ Phase 2 turns this table into the single machine-readable spec file. The exact b
 | — of which ALU | 3,100 each | | measured (difference) |
 | — of which CRC | 3,100 each | | measured (difference) |
 | — of which registers, divider, config, decode, pin mapping | 46,700 each | | remainder |
-| Host SPI, pin registers, flags, synchronisers | 20,000 | 4 % | estimate, see `study/area.txt` for the measured top |
-| **Total** | **about 472,000** | **86 %** | |
+| Host SPI, pin registers, flags, synchronisers | 20,700 | 4 % | measured (whole chip minus the blocks above) |
+| **Total (whole chip synthesised flat)** | **472,500** | **86 %** | measured |
 | Left inside the 25 % margin budget | about 79,000 | 14 % | |
 
-The total is 64 % of the 735,000 µm² that 60 % density allows, so the pre-layout margin is 36 %. Clock tree, hold fixing and timing repair typically add 10 to 20 %, which would leave between 20 % and 29 %. **So the 25 % margin is likely but not proven until the first hardening run.** If that run comes out above 75 % of placeable area, the cuts are, in order: (1) 3 engines instead of 4, saving 81,000; (2) 48 instructions instead of 64, saving about 32,000.
+The total is 64 % of the 735,000 µm² that 60 % density allows, so the pre-layout margin is 36 %. Clock tree, hold fixing and timing repair typically add 10 to 20 %, which would leave between 20 % and 29 %. **So the 25 % margin is likely but not proven until the first hardening run.** If that run comes out above 75 % of placeable area, the cuts are, in order: (1) 3 engines instead of 4 (measured whole chip: 376,500); (2) 48 instructions instead of 64, saving about 32,000. For comparison, the measured whole chip is 535,700 with 96 instructions and 599,400 with 128.
 
 **Instruction memory decision: 64 words in flip-flops.** 32 words (63,900) cannot hold I2C and UART together with anything else. 96 words (191,100) and 128 words (255,700) push the total over the budget. SRAM is recorded as rejected for now in `decisions.md`, with the condition that would reopen it.
 
@@ -123,6 +123,6 @@ This matches the Tiny Tapeout recommendations: UART on `ui_in[3]` (RX) and `uo_o
 
 ## 8. Stretch goals against the schedule
 
-- **Low-speed USB receive: in.** The program exists and uses no USB-specific hardware. Transmit is a second program of similar size and is planned after the required three protocols pass lockstep.
+- **Low-speed USB receive: in.** The program (28 instructions) runs on the model and uses no USB-specific hardware. Transmit is a second program of similar size and is planned after the required three protocols pass lockstep.
 - **10 Mbit Ethernet: cut to "transmit only, if time remains after 20 December".** 60 MHz gives exactly 3 clocks per Manchester half-bit, so transmit is one `out` per half-bit and is realistic. Receive needs clock recovery at 3 samples per half-bit plus external magnetics, and with no FPGA or hardware to test against, any claim would be simulation of our own model. It is not worth the risk to the 3 January freeze.
 - **CAN, SWD:** not planned. The run counter's "equal bits" mode exists so that CAN can be the post-freeze protocol that proves flexibility.

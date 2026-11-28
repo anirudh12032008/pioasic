@@ -10,6 +10,7 @@
 ; SCL is low for 5 ticks and high for at least 3, which meets the 400 kHz minimums
 ; (1.39 us low, 0.83 us high). Every SCL rise waits for the line to really be high,
 ; so a target may stretch the clock on any bit.
+.side_set 1
 .wrap_target
 idle:   pull block        side 1      ; bus idle: SDA and SCL released
 start:  set pins, 0       side 1 [3]  ; START: SDA falls while SCL is high

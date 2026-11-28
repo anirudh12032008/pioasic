@@ -1,0 +1,340 @@
+# The single source of truth for the pioasic instruction set, configuration
+# registers and host commands. The assembler, disassembler and Python model read
+# this file directly. tools/gen.py generates src/pio_isa_pkg.sv and docs/isa.md.
+#
+# Instruction patterns are 16 characters, bit 15 first. '0' and '1' are fixed bits.
+# 's' is the side-set/delay field. Every other letter is a field named in `fields`.
+# A word that matches no pattern, or holds an enum value that is not listed, is
+# illegal: the engine halts and sets its fault bit.
+
+version = 0
+
+[enum.cond]      # jmp conditions
+always = 0
+"!x" = 1
+"x--" = 2
+"!y" = 3
+"y--" = 4
+"x!=y" = 5
+pin = 6
+"!pin" = 7
+"!osre" = 8
+tz = 10
+"!tz" = 11
+run = 12
+txne = 13
+
+[enum.insrc]     # in
+pins = 0
+x = 1
+y = 2
+null = 3
+ones = 4
+crc = 5
+t = 6
+osr = 7
+
+[enum.outdst]    # out
+pins = 0
+x = 1
+y = 2
+null = 3
+pindirs = 4
+pc = 5
+isr = 6
+t = 7
+
+[enum.movdst]
+pins = 0
+x = 1
+y = 2
+t = 3
+crc = 4
+pc = 5
+isr = 6
+osr = 7
+
+[enum.src]       # mov and alu sources
+pins = 0
+x = 1
+y = 2
+null = 3
+t = 4
+crc = 5
+isr = 6
+osr = 7
+
+[enum.movop]
+none = 0
+inv = 1
+rev = 2
+
+[enum.setdst]
+pins = 0
+x = 1
+y = 2
+pindirs = 3
+tgl = 4
+
+[enum.flagop]
+set = 0
+clr = 1
+tgl = 2
+
+[enum.aluop]
+add = 0
+sub = 1
+and = 2
+or = 3
+xor = 4
+shl = 5
+shr = 6
+par = 7
+
+[enum.aludst]
+x = 0
+y = 1
+
+[enum.tap]
+off = 0
+in = 1
+out = 2
+
+[[insn]]
+name = "jmp"
+pattern = "00ccssssccaaaaaa"
+fields = { c = "cond:enum.cond", a = "addr" }
+syntax = "jmp [cond,] label"
+doc = "Go to label if the condition holds. x-- and y-- test for non-zero, then always decrement."
+
+[[insn]]
+name = "wait_pin"
+pattern = "010tsssspq00iiii"
+fields = { t = "timed", p = "pol", q = "abs", i = "index" }
+syntax = "wait|waitt 0|1 pin|gpio n"
+doc = "Stall until the pin equals pol. pin is relative to in_base, gpio is absolute. waitt also ends when the timer is 0."
+
+[[insn]]
+name = "wait_flag"
+pattern = "010tssssp0100iii"
+fields = { t = "timed", p = "pol", i = "index" }
+syntax = "wait|waitt 0|1 flag n"
+doc = "Stall until shared flag n equals pol."
+
+[[insn]]
+name = "wait_change"
+pattern = "010tssss1011iiii"
+fields = { t = "timed", i = "index" }
+syntax = "wait|waitt change pin n"
+doc = "Stall until the pin differs from its value on the first tick of this instruction (so at least 2 ticks)."
+
+[[insn]]
+name = "in"
+pattern = "0110ssssrrrnnnnn"
+fields = { r = "src:enum.insrc", n = "count" }
+syntax = "in src, n"
+doc = "Shift n bits (1 to 32, encoded 0 for 32) from src into ISR. May autopush."
+
+[[insn]]
+name = "out"
+pattern = "0111ssssdddnnnnn"
+fields = { d = "dst:enum.outdst", n = "count" }
+syntax = "out dst, n"
+doc = "Shift n bits out of OSR into dst. May autopull."
+
+[[insn]]
+name = "push"
+pattern = "1000ssss0fb00000"
+fields = { f = "iffull", b = "block" }
+syntax = "push [iffull] [block|noblock]"
+doc = "Move ISR to the RX FIFO and clear ISR."
+
+[[insn]]
+name = "pull"
+pattern = "1000ssss1fb00000"
+fields = { f = "ifempty", b = "block" }
+syntax = "pull [ifempty] [block|noblock]"
+doc = "Load OSR from the TX FIFO. A non-blocking pull from an empty FIFO loads X."
+
+[[insn]]
+name = "mov"
+pattern = "1001ssssdddoorrr"
+fields = { d = "dst:enum.movdst", o = "op:enum.movop", r = "src:enum.src" }
+syntax = "mov dst, [~|::]src"
+doc = "Copy src to dst, optionally inverted (~) or bit-reversed (::)."
+
+[[insn]]
+name = "set"
+pattern = "1010ssssdddvvvvv"
+fields = { d = "dst:enum.setdst", v = "value" }
+syntax = "set dst, value"
+doc = "Write a 5-bit constant. tgl toggles the set pins whose bit is 1."
+
+[[insn]]
+name = "timer"
+pattern = "1011ssssvvvvvvvv"
+fields = { v = "value" }
+syntax = "timer value"
+doc = "Load the timer with an 8-bit constant. It counts down once per tick and stops at 0."
+
+[[insn]]
+name = "flag"
+pattern = "1100ssssoo000iii"
+fields = { o = "op:enum.flagop", i = "index" }
+syntax = "flag set|clr|tgl n"
+doc = "Change shared flag n."
+
+[[insn]]
+name = "alu"
+pattern = "1101ssssoood0rrr"
+fields = { o = "op:enum.aluop", d = "dst:enum.aludst", r = "src:enum.src" }
+syntax = "alu op dst, src"
+doc = "dst = dst op src for add, sub, and, or, xor. shl and shr: dst = src shifted by 1. par: dst = parity of src."
+
+[[insn]]
+name = "crc"
+pattern = "1110ssss00000itt"
+fields = { i = "init", t = "tap:enum.tap" }
+syntax = "crc off|in|out [, init]"
+doc = "Choose which shifts feed the CRC and run counter. init reloads the CRC register."
+
+[[insn]]
+name = "run_clr"
+pattern = "1110ssss00100000"
+fields = {}
+syntax = "run clr"
+doc = "Clear the run counter."
+
+# ---- per-engine configuration registers (32 bits, written by the host) ----
+[[reg]]
+name = "CLKDIV"
+index = 0
+fields = [
+  { name = "div_int",  hi = 31, lo = 16, reset = 1, doc = "Clocks per tick, integer part. 0 behaves as 1." },
+  { name = "div_frac", hi = 15, lo = 8,  reset = 0, doc = "Fractional part in 1/256." },
+  { name = "crc_ones", hi = 4,  lo = 4,  reset = 0, doc = "CRC init value: 0 = zero, 1 = ones from bit 31 down to the lowest set bit of POLY (the CRC's own width)." },
+  { name = "run_eq",   hi = 3,  lo = 3,  reset = 0, doc = "Run counter mode: 0 = count ones, 1 = count equal bits." },
+  { name = "run_len",  hi = 2,  lo = 0,  reset = 0, doc = "The run condition is true when the count reaches this." },
+]
+
+[[reg]]
+name = "PINS"
+index = 1
+fields = [
+  { name = "side_cnt",  hi = 31, lo = 29, reset = 0,  doc = "Side-set bits taken from the top of the side/delay field, 0 to 4." },
+  { name = "side_base", hi = 28, lo = 25, reset = 0,  doc = "First side-set pin." },
+  { name = "set_cnt",   hi = 24, lo = 22, reset = 0,  doc = "Pins written by set, 0 to 5." },
+  { name = "set_base",  hi = 21, lo = 18, reset = 0,  doc = "First set pin." },
+  { name = "out_cnt",   hi = 17, lo = 13, reset = 0,  doc = "Pins written by out and mov, 0 to 16." },
+  { name = "out_base",  hi = 12, lo = 9,  reset = 0,  doc = "First out pin." },
+  { name = "in_cnt",    hi = 8,  lo = 4,  reset = 16, doc = "Pins read by in and mov, 0 to 16." },
+  { name = "in_base",   hi = 3,  lo = 0,  reset = 0,  doc = "First in pin. Also the base for wait pin." },
+]
+
+[[reg]]
+name = "CTRL"
+index = 2
+fields = [
+  { name = "out_right", hi = 29, lo = 29, reset = 0,  doc = "OSR shifts right (LSB first)." },
+  { name = "in_right",  hi = 28, lo = 28, reset = 0,  doc = "ISR shifts right (LSB first)." },
+  { name = "autopull",  hi = 27, lo = 27, reset = 0,  doc = "Refill OSR automatically at pull_thresh." },
+  { name = "autopush",  hi = 26, lo = 26, reset = 0,  doc = "Push ISR automatically at push_thresh." },
+  { name = "pull_thresh", hi = 25, lo = 21, reset = 0, doc = "Bits shifted out before OSR counts as empty. 0 means 32." },
+  { name = "push_thresh", hi = 20, lo = 16, reset = 0, doc = "Bits shifted in before ISR counts as full. 0 means 32." },
+  { name = "jmp_pin",   hi = 15, lo = 12, reset = 0,  doc = "Absolute pin tested by jmp pin." },
+  { name = "wrap_top",  hi = 11, lo = 6,  reset = 63, doc = "After this address execution continues at wrap_bot." },
+  { name = "wrap_bot",  hi = 5,  lo = 0,  reset = 0,  doc = "Wrap target." },
+]
+
+[[reg]]
+name = "POLY"
+index = 3
+fields = [
+  { name = "poly", hi = 31, lo = 0, reset = 0, doc = "CRC polynomial, left-aligned, MSB-first form." },
+]
+
+# ---- global registers ----
+[[greg]]
+name = "PINOD"
+index = 0
+fields = [ { name = "od", hi = 7, lo = 0, reset = 0, doc = "Open-drain: the pin is driven only while its output value is 0." } ]
+
+[[greg]]
+name = "PININV"
+index = 1
+fields = [ { name = "inv", hi = 15, lo = 0, reset = 0, doc = "Invert the pin in both directions." } ]
+
+[[greg]]
+name = "IRQEN"
+index = 2
+fields = [
+  { name = "irq_fault", hi = 12, lo = 12, reset = 0, doc = "Interrupt when any engine has faulted." },
+  { name = "irq_rxne",  hi = 11, lo = 8,  reset = 0, doc = "Interrupt while engine n has RX data." },
+  { name = "irq_flags", hi = 7,  lo = 0,  reset = 0, doc = "Interrupt while any enabled flag is set." },
+]
+
+# ---- host SPI commands: first byte is (code << 4) | low nibble ----
+[[cmd]]
+name = "WRITE_MEM"
+code = 1
+doc = "Byte 2 = address. Then 2 bytes per instruction, high byte first; the address increments."
+[[cmd]]
+name = "WRITE_CFG"
+code = 2
+doc = "Low nibble = register << 2 | engine. Then 4 bytes, MSB first."
+[[cmd]]
+name = "WRITE_GLB"
+code = 3
+doc = "Low nibble = global register. Then 4 bytes."
+[[cmd]]
+name = "TX_PUSH"
+code = 4
+doc = "Low nibble = engine. Every 4 bytes are pushed to its TX FIFO."
+[[cmd]]
+name = "RX_POP"
+code = 5
+doc = "Low nibble = engine. Every 4 bytes read return one word from its RX FIFO (0 when empty). A word is removed only after its last bit is read."
+[[cmd]]
+name = "EXEC"
+code = 6
+doc = "Low nibble = engine. 2 bytes: an instruction executed once, immediately. If it would stall it is dropped."
+[[cmd]]
+name = "STATUS"
+code = 7
+doc = "Low nibble = engine. Read 4 bytes of engine status."
+[[cmd]]
+name = "GSTATUS"
+code = 8
+doc = "Read 4 bytes of global status."
+[[cmd]]
+name = "CTRL"
+code = 9
+doc = "1 byte: [7:4] engines to reset, [3:0] engines that run."
+[[cmd]]
+name = "FLAGS"
+code = 10
+doc = "2 bytes: flags to clear, then flags to set."
+
+# ---- read-only status words ----
+[[sreg]]
+name = "STATUS"
+fields = [
+  { name = "fault",      hi = 31, lo = 31, reset = 0, doc = "The engine met an illegal instruction and halted." },
+  { name = "exec_stall", hi = 30, lo = 30, reset = 0, doc = "A host-injected instruction would have stalled and was dropped." },
+  { name = "txover",     hi = 29, lo = 29, reset = 0, doc = "The host pushed to a full TX FIFO; the word was dropped." },
+  { name = "rxover",     hi = 28, lo = 28, reset = 0, doc = "A non-blocking push met a full RX FIFO; the word was dropped." },
+  { name = "running",    hi = 27, lo = 27, reset = 0, doc = "The engine's run bit." },
+  { name = "pc",         hi = 21, lo = 16, reset = 0, doc = "Program counter." },
+  { name = "rx_level",   hi = 10, lo = 8,  reset = 0, doc = "Words in the RX FIFO." },
+  { name = "tx_level",   hi = 2,  lo = 0,  reset = 0, doc = "Words in the TX FIFO." },
+]
+
+[[sreg]]
+name = "GSTATUS"
+fields = [
+  { name = "flags",   hi = 31, lo = 24, reset = 0, doc = "The shared flags." },
+  { name = "faults",  hi = 19, lo = 16, reset = 0, doc = "Fault bit of each engine." },
+  { name = "run",     hi = 15, lo = 12, reset = 0, doc = "Run bit of each engine." },
+  { name = "rx_ne",   hi = 11, lo = 8,  reset = 0, doc = "RX FIFO not empty, per engine." },
+  { name = "tx_full", hi = 3,  lo = 0,  reset = 0, doc = "TX FIFO full, per engine." },
+]
