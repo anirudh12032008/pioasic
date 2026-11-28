@@ -21,3 +21,33 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 
 **Chosen:** No FPGA board is available. Phase 6 becomes a "virtual bench": the same RTL in Verilator, wired to independent behavioural models of a USB-serial adapter, an SPI flash, an I2C sensor and a WS2812 strip. Each model gets its own checker. Every such claim is labelled **simulation**, never FPGA or silicon. Pin constraints for an FPGA port are not written, because nothing would test them. The MicroPython host library is still written, but it can only be tested against the Python model of the host interface.
 **Rejected:** Keeping the ECP5 demo and buying a board. That costs money and shipping time inside a 35-day RTL window, and the rules make a demo optional. If a board turns up before 3 January, the virtual bench's device models carry over unchanged.
+
+## D1.1 — PIO-style engines, not a CPU or an eFPGA (29 Nov 2026)
+
+**Chosen:** Four identical timed engines with a small ALU, a timer and a CRC register each.
+**Rejected:** A tiny CPU, because without SRAM its program memory alone costs about 336,000 µm² for 256 instructions and it runs one protocol at a time. An eFPGA, because the budget holds only about 120 LUTs and it needs a place-and-route toolchain that I would have to write.
+
+## D1.2 — Instruction memory is 64 × 16 in flip-flops, shared, with four read ports (29 Nov 2026)
+
+**Chosen:** 64 words, measured at 127,500 µm².
+**Rejected:** 128 words (255,700 µm², over budget). 32 words (too small for I2C plus UART). An SRAM macro (28,100 µm² for 256 × 16, but unproven on CMOS5L and single-port). This reopens only if an SRAM trial passes precheck before the instruction set freezes.
+
+## D1.3 — Generic primitives instead of protocol blocks (29 Nov 2026)
+
+**Chosen:** `waitt` (wait for a pin event or the timer), `set tgl`, a run counter and a per-engine CRC. The USB program uses these for clock recovery, NRZI and bit unstuffing.
+**Rejected:** A dedicated edge detector with clock recovery, an NRZI codec and a shared CRC unit. Each would serve one or two protocols, and a shared unit needs ownership rules between engines that would have to be verified.
+
+## D1.4 — Side-set is not optional per instruction (29 Nov 2026)
+
+**Chosen:** A 4-bit field split by configuration into side-set bits and delay bits.
+**Rejected:** PIO's optional side-set bit. It would shrink the delay range, and the only program that wanted it (UART TX) costs two more instructions without it.
+
+## D1.5 — Programs never execute data; the host can inject one instruction (29 Nov 2026)
+
+**Chosen:** No `out exec` or `mov exec`. The host interface has an "execute this instruction on engine N" command.
+**Rejected:** PIO's `exec` destinations. With open-drain as a pin setting, I2C no longer needs them, and removing them means the set of instructions an engine can run is exactly what is in memory plus what the host sends, which is simpler to verify.
+
+## D1.6 — Ethernet reduced to transmit only, and only if time remains (29 Nov 2026)
+
+**Chosen:** USB low-speed receive is the main stretch goal. 10 Mbit Ethernet transmit is attempted only after 20 December.
+**Rejected:** Ethernet receive. It needs clock recovery at 3 samples per half-bit and external magnetics, and with no hardware it could only be tested against our own model.

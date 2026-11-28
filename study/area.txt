@@ -1,0 +1,12 @@
+imem 32x16, 4 ports                63870.471000 um2    1986 cells    576 flops
+imem 64x16, 4 ports                127503.444600 um2    5226 cells   1088 flops
+imem 64x16, 1 port                 84195.266400 um2    2907 cells   1040 flops
+imem 96x16, 4 ports                191128.669200 um2    8245 cells   1600 flops
+imem 128x16, 4 ports               255651.076800 um2   11470 cells   2112 flops
+fifo 4x32                          10378.368000 um2     320 cells    134 flops
+fifo 8x32                          20777.034600 um2     835 cells    264 flops
+engine full                        81086.670000 um2    5360 cells    625 flops
+engine, 1-bit shifts               73682.443800 um2    4471 cells    625 flops
+engine, no ALU                     77951.500200 um2    4730 cells    625 flops
+engine, no CRC                     77982.458400 um2    5129 cells    593 flops
+engine, 8-deep FIFOs               102035.883600 um2    6317 cells    885 flops

@@ -1,0 +1,4 @@
+pdk/
+__pycache__/
+*.pyc
+sim_build/
