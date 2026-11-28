@@ -51,3 +51,13 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 
 **Chosen:** USB low-speed receive is the main stretch goal. 10 Mbit Ethernet transmit is attempted only after 20 December.
 **Rejected:** Ethernet receive. It needs clock recovery at 3 samples per half-bit and external magnetics, and with no hardware it could only be tested against our own model.
+
+## D3.1 — Harden on GitHub Actions (29 Nov 2026)
+
+**Chosen:** The Tiny Tapeout `gds` workflow on GitHub Actions, in a repo the owner creates and pushes to.
+**Rejected:** A local Nix or Docker install of the flow. It is the fallback if a run passes the 6-hour limit, as the rules allow.
+
+## D3.2 — The week-one flow proof uses the full 8x4 tile size (29 Nov 2026)
+
+**Chosen:** The fixed UART transmitter is hardened at 8x4 with a 16.6 ns clock, so the first run already exercises the real floorplan, pin positions and clock target.
+**Rejected:** A 1x1 proof. It would run faster but would prove nothing about the size we will submit.

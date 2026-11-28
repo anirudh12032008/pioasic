@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 sim_build/
 .venv/
+test/sim_build/
+test/results.xml
+test/*.fst
