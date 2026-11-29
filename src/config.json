@@ -13,11 +13,11 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 46,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 16.6 ns is just over 60 MHz.",
-  "CLOCK_PERIOD": 16.6,
+  "CLOCK_PERIOD": 33.3,
 
   "//": "pioasic: the IHP I/O pad cells are in the synthesis library set, and the default ABC script",
   "//": "used them as buffers (22 pad cells, 317,000 um2) and added 34,000 ordinary buffers.",
