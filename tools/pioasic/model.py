@@ -72,6 +72,7 @@ class Chip:
         self.h_sh = self.h_bit = self.h_cnt = self.h_cmd = self.h_addr = self.h_acc = 0
         self.h_got_addr = False
         self.h_so = ID_BYTE << 24
+        self.cov = None                        # optional pioasic.coverage.Coverage
 
     # ---- outputs between clock edges ----
     def outputs(self):
@@ -117,6 +118,8 @@ class Chip:
         rx_len = [len(e.rx) for e in self.eng]
         for n, e in enumerate(self.eng):
             self._engine(n, e, pins, host, act, tx_len[n], rx_len[n])
+        if self.cov is not None:
+            self.cov.clock(self, host, tx_len, rx_len)
         # host FIFO access uses the levels before the edge
         for n, e in enumerate(self.eng):
             if host.get("push", (None,))[0] == n:
@@ -244,6 +247,8 @@ class Chip:
         d = SPEC.decode(word)
         if d is None:
             e.fault = True
+            if self.cov is not None:
+                self.cov.hit("fault", "exec" if is_exec else "run")
             return
         form, v = d
         c = e.c
@@ -254,6 +259,7 @@ class Chip:
         in_pins = rot & mask(min(c("in_cnt"), 16))
         push_th, pull_th = c("push_thresh") or 32, c("pull_thresh") or 32
         tx_empty, rx_full = tx_len == 0, rx_len == FIFO_DEPTH
+        outcome = "ok"       # for coverage only
         writes = []          # ("out"|"dir"|"tgl", mask, value), applied in order
         new_pc = None
         stall = False
@@ -274,6 +280,7 @@ class Chip:
                 e.x = (e.x - 1) & M32
             if cond == "y--":
                 e.y = (e.y - 1) & M32
+            outcome = "taken" if taken else "not"
             if taken:
                 new_pc = v["addr"]
         elif form in ("wait_pin", "wait_flag", "wait_change"):
@@ -288,6 +295,7 @@ class Chip:
                 if not e.chg_wait and not timeout and not is_exec:
                     e.chg_wait, e.chg_ref = True, bit
             stall = not (done or timeout)
+            outcome = "stall" if stall else "done" if done else "timeout"
         elif form == "in":
             nb = v["count"] or 32
             data = src(v["src"]) & mask(nb)
@@ -295,10 +303,11 @@ class Chip:
             cnt = min(32, e.icnt + nb)
             if c("autopush") and cnt >= push_th:
                 if rx_full:
-                    stall = True
+                    stall, outcome = True, "stall"
                 else:
                     e.rx.append(isr)
                     e.isr, e.icnt = 0, 0
+                    outcome = "autopush"
             else:
                 e.isr, e.icnt = isr, cnt
             if not stall and e.tap == "in":
@@ -306,7 +315,7 @@ class Chip:
         elif form == "out":
             nb = v["count"] or 32
             if c("autopull") and e.ocnt >= pull_th:
-                stall = True                      # OSR is empty: this tick refills it if it can
+                stall, outcome = True, "stall"   # OSR is empty: this tick refills it if it can
                 if not tx_empty and not is_exec:
                     e.osr, e.ocnt = e.tx.pop(0), 0
             else:
@@ -332,25 +341,32 @@ class Chip:
                     e.t, e.t_written = bits & 0xFFFF, True
                 if c("autopull") and e.ocnt >= pull_th and not tx_empty:
                     e.osr, e.ocnt = e.tx.pop(0), 0
+                    outcome = "refill"
                 if e.tap == "out":
                     tap_bit = bits & 1
         elif form == "push":
-            if not (v["iffull"] and e.icnt < push_th):
+            if v["iffull"] and e.icnt < push_th:
+                outcome = "skip"
+            else:
                 if rx_full:
                     if v["block"]:
-                        stall = True
+                        stall, outcome = True, "stall"
                     else:
                         e.rxover, e.isr, e.icnt = True, 0, 0
+                        outcome = "drop"
                 else:
                     e.rx.append(e.isr)
                     e.isr, e.icnt = 0, 0
         elif form == "pull":
-            if not (v["ifempty"] and e.ocnt < pull_th):
+            if v["ifempty"] and e.ocnt < pull_th:
+                outcome = "skip"
+            else:
                 if tx_empty:
                     if v["block"]:
-                        stall = True
+                        stall, outcome = True, "stall"
                     else:
                         e.osr, e.ocnt = e.x, 0
+                        outcome = "from_x"
                 else:
                     e.osr, e.ocnt = e.tx.pop(0), 0
         elif form == "mov":
@@ -403,6 +419,8 @@ class Chip:
         elif form == "run_clr":
             e.run = 0
 
+        if self.cov is not None:
+            self.cov.instr(self, n, e, form, v, outcome, is_exec, stall, tap_bit)
         if is_exec and stall:
             e.exec_stall = True
             return
@@ -417,6 +435,12 @@ class Chip:
         if side_cnt:
             writes.append(("out",) + place(c("side_base"), side_cnt, side))
         for kind, m, val in writes:
+            if self.cov is not None and kind != "dir":      # did another engine write these pins this clock?
+                touched = val if kind == "tgl" else m
+                seen = act.setdefault("written", [0] * NENG)
+                if any(seen[k] & touched for k in range(NENG) if k != n):
+                    self.cov.hit("pin_conflict")
+                seen[n] |= touched
             if kind == "tgl":
                 act["out"] ^= val
             else:
@@ -435,5 +459,7 @@ class Chip:
             e.pc = new_pc
         elif e.pc == c("wrap_top"):
             e.pc = c("wrap_bot")
+            if self.cov is not None:
+                self.cov.hit("wrap")
         else:
             e.pc = (e.pc + 1) & 63

@@ -10,6 +10,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
 import random_scenarios
+import test_corner
 import test_devices
 import test_programs
 from pioasic.bench import Bench
@@ -85,7 +86,7 @@ def make(name, fn):
     return run
 
 
-for _module in (test_programs, test_devices):
+for _module in (test_programs, test_devices, test_corner):
     for _name, _fn in inspect.getmembers(_module, inspect.isfunction):
         if _name.startswith("test_") and _fn.__module__ == _module.__name__:
             globals()["lockstep_" + _name[5:]] = make("lockstep_" + _name[5:], _fn)

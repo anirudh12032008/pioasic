@@ -17,6 +17,8 @@ def random_word(rng, legal=0.97):
     f = rng.choice(FORMS)
     vals = {name: (rng.choice(list(enum)) if enum else rng.randrange(1 << len(bits)))
             for name, (bits, enum) in f.fields.items()}
+    if "count" in vals:                          # shift counts of exactly 1 and 32 (encoded 0) matter most
+        vals["count"] = rng.choice([1, 0, vals["count"]])
     return f.encode(sd=rng.choice([0, 0, 0, rng.randrange(16)]), **vals)
 
 
