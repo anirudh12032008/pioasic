@@ -26,6 +26,9 @@
   "//": "A short ABC script with no buffering step (src/pioasic_synth.abc): 16 s and 494,000 um2 locally,",
   "//": "against 158 s and 503,000 um2 for AREA 0.",
   "SYNTH_ABC_STRATEGY_SCRIPT": "dir::pioasic_synth.abc",
+  "//": "The resource-sharing pass prints about 420,000 log lines for this design, which pushes the rest",
+  "//": "of the run past the size GitHub will show while a job is running. Off, so the run can be watched.",
+  "SYNTH_SHARE_RESOURCES": false,
   "EXTRA_EXCLUDED_CELLS": [
     "sg13cmos5l_IOPadIn", "sg13cmos5l_IOPadOut4mA", "sg13cmos5l_IOPadOut16mA", "sg13cmos5l_IOPadOut30mA",
     "sg13cmos5l_IOPadTriOut4mA", "sg13cmos5l_IOPadTriOut16mA", "sg13cmos5l_IOPadTriOut30mA",
