@@ -35,7 +35,7 @@ def write_cfg(b, rng, eng):
 
 def scenario(seed, steps=40):
     rng = random.Random(seed)
-    b = Bench()
+    b = Bench(half=rng.choice([2, 3, 4]))       # host SCK from clk/4 to clk/8
     mem = [random_word(rng) for _ in range(64)]
     b.xfer([0x10, 0] + [x for w in mem for x in (w >> 8, w & 255)])
     for eng in range(4):

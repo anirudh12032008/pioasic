@@ -3,13 +3,14 @@ from .asm import assemble, assemble_file, image
 from .model import Chip
 from .spec import SPEC
 
-HALF = 4  # clocks per half SCK period used by the bench host
+HALF = 4  # default clocks per half SCK period (SCK = clk/8). Writes work down to 2; reads need 3 or more.
 
 
 class Bench:
     recording = None     # set to a list to make every new bench record its trace into it
 
-    def __init__(self):
+    def __init__(self, half=HALF):
+        self.half = half
         self.chip = Chip()
         self.ui = 0b100          # CS high
         self.ext = 0xFF          # what the outside world puts on uio (pull-ups by default)
@@ -42,22 +43,22 @@ class Bench:
     def xfer(self, tx, nread=0):
         """One CS-framed transaction. Returns the bytes read after the tx bytes."""
         self._pin(2, 0)
-        self.clk(HALF)
+        self.clk(self.half)
         got = []
         for byte in list(tx) + [0] * nread:
             r = 0
             for i in range(7, -1, -1):
                 self._pin(1, (byte >> i) & 1)
                 self._pin(0, 0)
-                self.clk(HALF)
+                self.clk(self.half)
                 r = (r << 1) | (self.uo & 1)
                 self._pin(0, 1)
-                self.clk(HALF)
+                self.clk(self.half)
             got.append(r)
         self._pin(0, 0)
-        self.clk(HALF)
+        self.clk(self.half)
         self._pin(2, 1)
-        self.clk(HALF)
+        self.clk(self.half)
         return got[len(tx):], got[:len(tx)]
 
     def _cmd(self, name, low=0):

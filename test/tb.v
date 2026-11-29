@@ -48,10 +48,10 @@ module tb ();
       user_project.g_eng[n].u_engine.ocnt, user_project.g_eng[n].u_engine.dly, \
       user_project.g_eng[n].u_engine.tx_level_o, user_project.g_eng[n].u_engine.rx_level_o, \
       user_project.g_eng[n].u_engine.fault}
-  wire [208:0] dbg_eng0 = `ENG_DBG(0);
-  wire [208:0] dbg_eng1 = `ENG_DBG(1);
-  wire [208:0] dbg_eng2 = `ENG_DBG(2);
-  wire [208:0] dbg_eng3 = `ENG_DBG(3);
+  wire [204:0] dbg_eng0 = `ENG_DBG(0);
+  wire [204:0] dbg_eng1 = `ENG_DBG(1);
+  wire [204:0] dbg_eng2 = `ENG_DBG(2);
+  wire [204:0] dbg_eng3 = `ENG_DBG(3);
   wire [43:0]  dbg_top  = {user_project.flags, user_project.out_r, user_project.dir_r, user_project.run};
 `endif
 

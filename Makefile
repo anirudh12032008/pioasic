@@ -3,7 +3,7 @@ PDK_REV := 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
 PDK_URL := https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$(PDK_REV)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell
 LIB     := pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
 
-.PHONY: pdk area gen test asm lint rtl-area lockstep random formal
+.PHONY: pdk area gen test asm lint rtl-area lockstep random formal replay coverage
 PY := .venv/bin/python
 pdk: $(LIB)
 $(LIB):
@@ -45,10 +45,25 @@ rtl-area: $(LIB)
 lockstep: .venv
 	cd test && PATH=$(CURDIR)/.venv/bin:$$PATH $(MAKE) -s
 
-# More random seeds: make random SEEDS=first:count
-SEEDS ?= 0:100
-random: .venv
-	cd test && PATH=$(CURDIR)/.venv/bin:$$PATH COCOTB_TEST_FILTER=lockstep_random SEEDS=$(SEEDS) $(MAKE) -s
+# The same comparison, compiled with Verilator: about 1000 times faster, RTL only.
+# make replay            directed scenarios + random seeds 0..49
+# make replay FIRST=1000 N=5000    more random seeds
+FIRST ?= 0
+N     ?= 50
+BUILD := build
+$(BUILD)/replay/Vvtop: $(SRCS) test/vtop.sv test/replay.cpp
+	mkdir -p $(BUILD)/replay && verilator --cc --exe --build -O2 -Wno-fatal -Wno-UNUSEDPARAM --top-module vtop -Mdir $(BUILD)/replay \
+	  -LDFLAGS -lz $(SRCS) test/vtop.sv test/replay.cpp >/dev/null
+
+replay: .venv $(BUILD)/replay/Vvtop
+	$(PY) tools/mktraces.py $(BUILD)/traces/directed directed
+	$(BUILD)/replay/Vvtop $(BUILD)/traces/directed/*.bin | tail -1
+	$(PY) tools/mktraces.py $(BUILD)/traces/random random $(FIRST) $(N)
+	$(BUILD)/replay/Vvtop $(BUILD)/traces/random/random.*.bin | tail -1
+
+# Functional coverage on the model: directed scenarios plus random seeds 0..N-1.
+coverage: .venv
+	$(PY) tools/cov.py 150
 
 # Formal proofs with SymbiYosys (needs sby and bitwuzla): FIFO, decoder, engine safety, host halt/reset.
 formal:

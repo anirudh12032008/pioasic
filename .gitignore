@@ -6,3 +6,4 @@ sim_build/
 test/sim_build/
 test/results.xml
 test/*.fst
+build/
