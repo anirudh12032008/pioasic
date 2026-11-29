@@ -106,3 +106,9 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 
 **Chosen:** `host/pioasic_tables.py` is generated from the spec and the assembled example programs, and `make test` fails if it is stale.
 **Rejected:** Typing command codes and register layouts into the MicroPython file. MicroPython cannot read TOML, but a hand copy would be exactly the kind of drift the single spec file exists to prevent.
+
+## D5.1 — Synthesis strategy AREA 0, with the I/O pad cells excluded (29 Nov 2026)
+
+**Chosen:** `SYNTH_STRATEGY: "AREA 0"` and the fifteen `sg13cmos5l_IOPad*` cells in `EXTRA_EXCLUDED_CELLS`.
+**Why:** The first hardening run failed in placement at 81 % utilisation. The flow puts the I/O pad library beside the standard cells for synthesis, and its default ABC script used 22 pad cells (14,400 um2 each) as buffers and added 34,000 ordinary buffers: 1,207,000 um2 in all. Reproduced locally: the same script with only standard cells gives 516,000, and AREA 0 gives 503,000 with one buffer.
+**Rejected:** Cutting to 3 engines first. The area was a synthesis artefact, not the design, so cutting would have thrown away capability to hide a tool problem.

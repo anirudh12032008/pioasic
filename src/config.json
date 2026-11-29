@@ -19,6 +19,19 @@
   "//": "The value is in nanoseconds, so 16.6 ns is just over 60 MHz.",
   "CLOCK_PERIOD": 16.6,
 
+  "//": "pioasic: the IHP I/O pad cells are in the synthesis library set, and the default ABC script",
+  "//": "used them as buffers (22 pad cells, 317,000 um2) and added 34,000 ordinary buffers.",
+  "//": "Excluding the pads and using the AREA 0 strategy (no ABC buffering; OpenROAD repairs",
+  "//": "fanout during place and route) brings synthesis from 1,207,000 to about 503,000 um2.",
+  "SYNTH_STRATEGY": "AREA 0",
+  "EXTRA_EXCLUDED_CELLS": [
+    "sg13cmos5l_IOPadIn", "sg13cmos5l_IOPadOut4mA", "sg13cmos5l_IOPadOut16mA", "sg13cmos5l_IOPadOut30mA",
+    "sg13cmos5l_IOPadTriOut4mA", "sg13cmos5l_IOPadTriOut16mA", "sg13cmos5l_IOPadTriOut30mA",
+    "sg13cmos5l_IOPadInOut4mA", "sg13cmos5l_IOPadInOut16mA", "sg13cmos5l_IOPadInOut30mA",
+    "sg13cmos5l_IOPadAnalog", "sg13cmos5l_IOPadVdd", "sg13cmos5l_IOPadVss",
+    "sg13cmos5l_IOPadIOVdd", "sg13cmos5l_IOPadIOVss"
+  ],
+
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
