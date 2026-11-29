@@ -1,0 +1,17 @@
+# Run from the repository root: make formal
+[options]
+mode prove
+depth 2
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -D FORMAL pio_isa_pkg.sv pio_decode.sv decode_props.sv
+prep -top decode_props
+async2sync
+
+[files]
+src/pio_isa_pkg.sv
+src/pio_decode.sv
+formal/decode_props.sv

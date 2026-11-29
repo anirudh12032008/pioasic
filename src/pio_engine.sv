@@ -571,5 +571,43 @@ module pio_engine (
       if (tx_push_i && tx_full) txover <= 1'b1;
     end
   end
+
+`ifdef FORMAL
+  // Safety properties, proved for every state and every input by induction (formal/engine.sby).
+  logic f_past;
+  initial f_past = 1'b0;
+  initial assume (!rst_n);
+  always_ff @(posedge clk) f_past <= 1'b1;
+  wire [233:0] f_state = {pc, x, y, isr, osr, crc, icnt, ocnt, t, run, last, tap, dly, chg_wait, chg_ref,
+                          div_cnt, div_frac};
+  wire f_quiet = fault || (!run_i && !exec_i);      // faulted, or halted with nothing injected
+  always_ff @(posedge clk) begin
+    if (rst_n) begin
+      assert (icnt <= 6'd32);
+      assert (ocnt <= 6'd32);
+      assert (tx_level_o <= 3'd4);
+      assert (rx_level_o <= 3'd4);
+      // 1. a halted or faulted engine touches nothing outside itself
+      if (f_quiet) begin
+        assert ({po_mask_o, po_tgl_o, pd_mask_o, ps_mask_o} == 64'd0);
+        assert ({f_set_o, f_clr_o, f_tgl_o} == 24'd0);
+        assert (!tx_pop && !rx_push);
+      end
+      if (f_past && $past(rst_n)) begin
+        if ($past(eng_rst_i)) begin
+          // 2. the host's reset strobe always wins, whatever the engine was doing
+          assert (pc == 6'd0 && !fault && !exec_stall && x == 32'd0 && y == 32'd0 && icnt == 6'd0 &&
+                  ocnt == 6'd32 && t == 16'd0 && dly == 4'd0 && tx_level_o == 3'd0 && rx_level_o == 3'd0);
+        end else begin
+          // 3. an illegal instruction always faults, and a fault is permanent until reset
+          if ($past(ev) && !$past(legal)) assert (fault);
+          if ($past(fault)) assert (fault);
+          // 4. a halted or faulted engine's state does not move
+          if ($past(f_quiet)) assert (f_state == $past(f_state));
+        end
+      end
+    end
+  end
+`endif
 endmodule
 `default_nettype wire

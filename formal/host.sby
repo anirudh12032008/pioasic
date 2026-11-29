@@ -1,0 +1,17 @@
+# Run from the repository root: make formal
+[options]
+mode prove
+depth 72
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -D FORMAL pio_isa_pkg.sv pio_host_spi.sv host_props.sv
+prep -top host_props
+async2sync
+
+[files]
+src/pio_isa_pkg.sv
+src/pio_host_spi.sv
+formal/host_props.sv

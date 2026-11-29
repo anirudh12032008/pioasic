@@ -3,11 +3,13 @@
 # replayed into the design, and the pads (and, in RTL simulation, the internal registers) are
 # compared at every clock. Works unchanged on the gate-level netlist, where only pads are compared.
 import inspect
+import os
 
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge
 
+import random_scenarios
 import test_programs
 from pioasic.bench import Bench
 
@@ -72,3 +74,16 @@ def make(name, fn):
 for _name, _fn in inspect.getmembers(test_programs, inspect.isfunction):
     if _name.startswith("test_"):
         globals()["lockstep_" + _name[5:]] = make("lockstep_" + _name[5:], _fn)
+
+
+@cocotb.test()
+async def lockstep_random(dut):
+    """Random programs, configuration, pins and host traffic. SEEDS=first:count picks the seeds."""
+    cocotb.start_soon(Clock(dut.clk, 16666, unit="ps").start())
+    first, count = (int(v) for v in os.environ.get("SEEDS", "0:10").split(":"))
+    total = 0
+    for seed in range(first, first + count):
+        trace = record(lambda: random_scenarios.scenario(seed))[0]
+        await replay(dut, trace, f"random seed {seed}")
+        total += len(trace)
+    dut._log.info(f"random: seeds {first}..{first + count - 1}, {total} clocks compared")

@@ -1,0 +1,15 @@
+# Run from the repository root: make formal
+[options]
+mode prove
+depth 6
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -D FORMAL -D FIFO_IS_TOP pio_fifo.sv
+prep -top pio_fifo
+async2sync
+
+[files]
+src/pio_fifo.sv

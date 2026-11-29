@@ -61,3 +61,28 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 
 **Chosen:** The fixed UART transmitter is hardened at 8x4 with a 16.6 ns clock, so the first run already exercises the real floorplan, pin positions and clock target.
 **Rejected:** A 1x1 proof. It would run faster but would prove nothing about the size we will submit.
+
+## D3.3 — Asynchronous reset through a two-flop synchroniser (29 Nov 2026)
+
+**Chosen:** `rst_n` asserts reset at once and releases it on a clock edge, two clocks later. Every flop uses the library's built-in asynchronous reset pin.
+**Rejected:** Synchronous reset. The CMOS5L library has no flop without a reset pin, so a synchronous reset would add a gate in front of about 3,750 flops while the built-in pin went unused.
+
+## D3.4 — A conservative SystemVerilog subset (29 Nov 2026)
+
+**Chosen:** `logic`, `always_ff`, `always_comb`, functions, and package constants written with their full name (`pio_isa_pkg::NAME`). Checked on Verilator 5.054, Yosys 0.71 and Icarus 13.
+**Rejected:** `import pio_isa_pkg::*`. Yosys 0.71 refused it in a module header, and the flow's Yosys version is not yet known to us. Package functions were dropped for the same reason: legality is a generated module, `pio_decode`, not a function.
+
+## D3.5 — The instruction memory is read combinationally for now (29 Nov 2026)
+
+**Chosen:** `mem[pc]` feeds the decoder in the same clock. This matches the model's definition exactly and needs no forwarding.
+**Rejected for now:** The one-clock-ahead fetch register described in the architecture study. It shortens the critical path but must forward host writes. It goes in only if the first hardening run misses timing at 60 MHz.
+
+## D3.6 — The instruction memory resets to an illegal instruction (29 Nov 2026)
+
+**Chosen:** Every word resets to `0xF000`, so an engine that runs off the end of its program faults and stops.
+**Rejected:** Leaving memory unreset. Flops do not power up at a known value, and since the library's flops all have a reset pin, resetting them costs nothing.
+
+## D4.1 — Lockstep by replay (29 Nov 2026)
+
+**Chosen:** Each scenario runs once on the model and records inputs, pads and internal registers per clock. The inputs are replayed into the RTL and everything is compared at every clock. The same test runs on the gate-level netlist, comparing pads only.
+**Rejected:** Stepping model and simulator together inside cocotb. It would need every scenario rewritten as a coroutine. Replay is sound because the recorded inputs are only valid while the outputs match, and the outputs are asserted equal at every clock.
