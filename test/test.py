@@ -17,7 +17,9 @@ from pioasic.bench import Bench
 
 # (name, width) of the fields packed into tb.dbg_engN, most significant first; the model records them in this order
 ENGINE_FIELDS = (("pc", 6), ("x", 32), ("y", 32), ("isr", 32), ("osr", 32), ("t", 16), ("crc", 32), ("icnt", 6),
-                 ("ocnt", 6), ("dly", 4), ("tx_level", 3), ("rx_level", 3), ("fault", 1))
+                 ("ocnt", 6), ("dly", 4), ("tx_level", 3), ("rx_level", 3), ("fault", 1), ("run", 3), ("last", 1),
+                 ("tap", 2), ("chg_wait", 1), ("chg_ref", 1), ("exec_stall", 1), ("txover", 1), ("rxover", 1),
+                 ("div_cnt", 17), ("div_frac", 8))
 
 
 def pack(values, fields):

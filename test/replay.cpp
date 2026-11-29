@@ -18,13 +18,13 @@ static void tick(Vvtop* t) {
 }
 
 static uint32_t state_crc(Vvtop* t) {
-  uint8_t buf[4 * 28 + 8];
-  std::memcpy(buf, t->dbg_eng0.data(), 28);
-  std::memcpy(buf + 28, t->dbg_eng1.data(), 28);
-  std::memcpy(buf + 56, t->dbg_eng2.data(), 28);
-  std::memcpy(buf + 84, t->dbg_eng3.data(), 28);
+  uint8_t buf[4 * 32 + 8];
+  std::memcpy(buf, t->dbg_eng0.data(), 32);
+  std::memcpy(buf + 32, t->dbg_eng1.data(), 32);
+  std::memcpy(buf + 64, t->dbg_eng2.data(), 32);
+  std::memcpy(buf + 96, t->dbg_eng3.data(), 32);
   uint64_t top = t->dbg_top;
-  std::memcpy(buf + 112, &top, 8);
+  std::memcpy(buf + 128, &top, 8);
   return crc32(0L, buf, sizeof buf);
 }
 

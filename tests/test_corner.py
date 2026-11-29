@@ -94,3 +94,15 @@ def test_illegal_instruction_faults_and_reset_recovers():
     b.ctrl(run=0, reset=1)
     b.clk(4)
     assert not b.status(0)["fault"] and b.uo >> 1 & 1 == 0
+
+
+def test_run_counter_saturates_in_both_modes():
+    """Ten equal bits in a row: the run counter must stop at 7 and stay there, not wrap."""
+    for run_eq in (0, 1):
+        b = bench_with("crc in\nloop: in ones, 1\njmp run, hit\njmp loop\nhit: flag set 3\njmp loop\n",
+                       clkdiv=dict(run_eq=run_eq, run_len=7))
+        b.cfg(0, "CTRL", wrap_bot=0, wrap_top=63)
+        b.ctrl(run=1)
+        b.clk(80)
+        assert b.gstatus()["flags"] == 8
+        assert b.chip.eng[0].run == 7

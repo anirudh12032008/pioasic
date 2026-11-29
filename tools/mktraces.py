@@ -19,7 +19,7 @@ import test_programs  # noqa: E402
 from pioasic.bench import Bench  # noqa: E402
 
 # widths of the fields in vtop.dbg_engN, most significant first (the model records them in this order)
-ENGINE_WIDTHS = (6, 32, 32, 32, 32, 16, 32, 6, 6, 4, 3, 3, 1)
+ENGINE_WIDTHS = (6, 32, 32, 32, 32, 16, 32, 6, 6, 4, 3, 3, 1, 3, 1, 2, 1, 1, 1, 1, 1, 17, 8)
 TOP_WIDTHS = (8, 16, 16, 4)
 
 
@@ -33,7 +33,7 @@ def pack(values, widths):
 def write(path, trace):
     out = bytearray(b"PIOT" + struct.pack("<I", len(trace)))
     for ui, line, uo, pad_out, oe, flags, out_r, dir_r, run, eng in trace:
-        state = b"".join(pack(e, ENGINE_WIDTHS).to_bytes(28, "little") for e in eng)
+        state = b"".join(pack(e, ENGINE_WIDTHS).to_bytes(32, "little") for e in eng)
         state += pack((flags, out_r, dir_r, run), TOP_WIDTHS).to_bytes(8, "little")
         out += struct.pack("<5BI", ui, line, uo, pad_out, oe, zlib.crc32(state))
     path.write_bytes(out)

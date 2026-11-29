@@ -18,11 +18,11 @@ The protocol tests are smoke tests. Their device stand-ins live in the test file
 
 ## RTL against the model (`make lockstep`, RTL simulation)
 
-Each scenario runs once on the model, which records its inputs, its pads and its internal registers at every clock. The inputs are replayed into the RTL in Icarus Verilog. At every clock the test compares the three pad buses, the shared flags, the pin registers, and for every engine: `pc`, `x`, `y`, `isr`, `osr`, timer, CRC, both shift counters, the delay counter, both FIFO levels and the fault bit.
+Each scenario runs once on the model, which records its inputs, its pads and its internal registers at every clock. The inputs are replayed into the RTL in Icarus Verilog. At every clock the test compares the three pad buses, the shared flags, the pin registers, and every register of every engine: `pc`, `x`, `y`, `isr`, `osr`, timer, CRC, shift counters, delay counter, FIFO levels, fault and sticky bits, run counter, CRC tap, wait state and the clock divider.
 
 | Scenario set | Clocks compared | Result |
 |---|---|---|
-| Directed: 12 program scenarios, 6 device scenarios, 6 corner cases (58 traces) | 872,918 | all equal |
+| Directed: 12 program scenarios, 6 device scenarios, 7 corner cases (60 traces) | 893,750 | all equal |
 | Random programs, seeds 0 to 199 (`make replay N=200`) | 4,061,734 | all equal |
 
 `make lockstep` runs this in cocotb on Icarus, which is the form the gate-level flow uses. `make replay` runs the same comparison compiled with Verilator, comparing the pads and a CRC of every engine register at every clock, about a thousand times faster. The nightly workflow in `.github/workflows/nightly.yaml` is set up to run 25,000 random programs a night; it has not run yet because the repository is not on GitHub.
@@ -54,6 +54,39 @@ These work on pin levels only and import nothing from the model, assembler or sp
 | Together | **201 of 201** |
 
 The first measurement was 86 %. The misses were shift counts of exactly 1 and 32, a same-clock push and pop, and pin conflicts. The generator was biased toward the first, and directed tests in `tests/test_corner.py` were written for the others.
+
+## Mutation testing (`make mutation`, RTL simulation and formal)
+
+The tool makes one small change to the hand-written RTL (swap `&&` and `||`, `==` and `!=`, `+` and `-`, flip a constant bit, drop a negation, add 1 to a small constant), rebuilds, and runs every technique on that mutant. 120 mutants were sampled from 435 possible sites. All compiled.
+
+| Technique | Mutants caught | Share |
+|---|---|---|
+| Verilator lint | 0 / 120 | 0 % |
+| Directed scenarios, pads + internal state | 87 / 120 | 72 % |
+| Directed scenarios, pads only | 83 / 120 | 69 % |
+| Random programs (100 seeds), pads + internal state | 112 / 120 | 93 % |
+| Random programs, pads only | 107 / 120 | 89 % |
+| Formal proofs | 27 / 120 | 22 % |
+| Any simulation | 113 / 120 | 94 % |
+| **Any technique** | **115 / 120** | **96 %** |
+
+What the numbers say:
+- **Random programs are the strongest single technique** (93 %), well ahead of the directed protocol tests (72 %). The eight protocols use only part of the instruction set.
+- **Comparing internal registers matters**: it catches 4 to 5 more mutants than comparing pads alone, and it catches them at the clock where they happen.
+- **Formal caught 2 mutants that no simulation caught.** Its 22 % reflects that the proofs cover safety properties, not full behaviour.
+- **Lint caught none.** These are the bugs that compile cleanly.
+
+**The five survivors, examined one by one:**
+
+| Mutant | Verdict | Action |
+|---|---|---|
+| Run counter wraps to 0 instead of saturating at 7 (equal-bits mode) | **A real hole.** No test ran 8 equal bits in that mode, and the run counter was not among the compared registers. | Added the counter, the divider and the remaining engine bits to the compared state, and a saturation test. Now caught by directed and random runs. |
+| `chg_ref` resets to 1 instead of 0 | Cannot change behaviour: the bit is always written before it is read. But it differed from the model. | Now compared, so caught. |
+| Host bit counter resets to 1 | Equivalent: the counter is cleared whenever chip select is high, which it is for the first clocks after reset. | None. |
+| Side-set value mask widened | Equivalent: the value has no bits outside the original mask. The mask is redundant logic. | None. |
+| Out-count clamp threshold 16 becomes 17 | Equivalent: a count of 17 gives the same 16-bit mask as 16. | None. |
+
+After those two fixes, 117 of 120 are caught and the remaining 3 are equivalent, so every mutant that changes behaviour is caught. With the wider comparison, the full trace set was rerun: 893,750 directed and 4,061,734 random clocks, all equal.
 
 ## Formal proofs (`make formal`, SymbiYosys with bitwuzla)
 
@@ -89,4 +122,5 @@ The engine proof was checked for vacuity: with `&& !fault` removed from the run 
 | 11 | WS2812 program | 0-bit high time was 250 ns and low time 1000 ns, each on the edge of its datasheet window | The WS2812 stand-in's window check. Proportions changed from 2/5/3 to 3/4/3 ticks. |
 | 12 | Host test | A UART receiver attached before setup sees the TX pad low from reset as a break | Host library test. Documented: set the idle level before enabling the receiver. |
 
-No RTL-versus-model difference has been found by lockstep, in 4.9 million clocks. The RTL was written from the model after the model's bugs were fixed, which is the likely reason. Mutation testing (`results/mutation.md`) is the evidence that the comparison would notice a difference if there were one.
+No RTL-versus-model difference has been found by lockstep, in 4.96 million clocks. The RTL was written from the model after the model's bugs were fixed, which is the likely reason. Mutation testing (`results/mutation.md`) is the evidence that the comparison would notice a difference if there were one.
+| 13 | Verification gap | The run counter, divider and several engine bits were not in the compared state, so a run-counter bug could hide | Mutation testing: a surviving mutant. They are compared now. |
