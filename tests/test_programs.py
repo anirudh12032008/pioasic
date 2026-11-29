@@ -145,8 +145,8 @@ def test_ws2812():
         elif n:
             highs.append(n)
             n = 0
-    bits = [int(h > 9) for h in highs[:24]]          # 2 ticks = 4 clocks for 0, 7 ticks = 14 clocks for 1
-    assert set(highs[:24]) == {4, 14}
+    bits = [int(h > 9) for h in highs[:24]]          # 3 ticks = 6 clocks for 0, 7 ticks = 14 clocks for 1
+    assert set(highs[:24]) == {6, 14}
     assert sum(bit << (23 - i) for i, bit in enumerate(bits)) == 0xA50FF0
 
 

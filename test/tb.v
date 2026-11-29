@@ -7,11 +7,15 @@
 module tb ();
 
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
+  // Waveforms are off by default because dumping every signal makes long lockstep runs
+  // several times slower. Build with -DWAVES to get them.
+`ifdef WAVES
   initial begin
     $dumpfile("tb.fst");
     $dumpvars(0, tb);
     #1;
   end
+`endif
 
   // Wire up the inputs and outputs:
   reg clk;
@@ -34,5 +38,21 @@ module tb ();
       .clk    (clk),      // clock
       .rst_n  (rst_n)     // not reset
   );
+
+`ifndef GL_TEST
+  // One wide bus per engine holding its registers, so the lockstep test reads a single value
+  // per engine per clock. RTL simulation only: these names do not exist in the netlist.
+  `define ENG_DBG(n) {user_project.g_eng[n].u_engine.pc, user_project.g_eng[n].u_engine.x, \
+      user_project.g_eng[n].u_engine.y, user_project.g_eng[n].u_engine.isr, user_project.g_eng[n].u_engine.osr, \
+      user_project.g_eng[n].u_engine.t, user_project.g_eng[n].u_engine.crc, user_project.g_eng[n].u_engine.icnt, \
+      user_project.g_eng[n].u_engine.ocnt, user_project.g_eng[n].u_engine.dly, \
+      user_project.g_eng[n].u_engine.tx_level_o, user_project.g_eng[n].u_engine.rx_level_o, \
+      user_project.g_eng[n].u_engine.fault}
+  wire [208:0] dbg_eng0 = `ENG_DBG(0);
+  wire [208:0] dbg_eng1 = `ENG_DBG(1);
+  wire [208:0] dbg_eng2 = `ENG_DBG(2);
+  wire [208:0] dbg_eng3 = `ENG_DBG(3);
+  wire [43:0]  dbg_top  = {user_project.flags, user_project.out_r, user_project.dir_r, user_project.run};
+`endif
 
 endmodule
