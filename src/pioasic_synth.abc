@@ -1,0 +1,15 @@
+strash
+&get -n
+&fraig -x
+&put
+scorr
+dc2
+dretime
+strash
+&get -n
+&dch -f
+&nf -D 16600
+&put
+upsize -D 16600
+dnsize -D 16600
+stime -p
