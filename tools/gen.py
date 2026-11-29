@@ -22,8 +22,6 @@ def sv():
         for k, v in table.items():
             ident = k.replace("!=", "_NE_").replace("!", "N").replace("--", "_DEC").upper()
             out.append(f"  localparam logic [{width - 1}:0] {ename.upper()}_{ident} = {width}'d{v};")
-        legal = " || ".join(f"v == {width}'d{v}" for v in sorted(set(table.values())))
-        out.append(f"  function automatic logic {ename}_legal(input logic [{width - 1}:0] v); return {legal}; endfunction")
         out.append("")
     for title, table in (("engine config", SPEC.regs), ("global", SPEC.gregs), ("status", SPEC.sregs)):
         out.append(f"  // {title} registers")
@@ -40,6 +38,30 @@ def sv():
     for k, v in SPEC.cmds.items():
         out.append(f"  localparam logic [3:0] CMD_{k} = 4'd{v};")
     out += ["", "endpackage", "`default_nettype wire", ""]
+    return "\n".join(out)
+
+
+def decode_sv():
+    """A module that matches every pattern and slices out every field."""
+    forms = list(SPEC.forms.values())
+    assert all(f.sd_bits == [11, 10, 9, 8] for f in forms)
+    ports, body = [], []
+    for f in forms:
+        ports.append(f"  output logic        is_{f.name}")
+        terms = [f"((w & pio_isa_pkg::{f.name.upper()}_MASK) == pio_isa_pkg::{f.name.upper()}_VALUE)"]
+        for name, (bits, enum) in f.fields.items():
+            sig, width = f"{f.name}_{name}", len(bits)
+            ports.append(f"  output logic [{width - 1}:0] {sig}")
+            body.append(f"  assign {sig} = {{{', '.join(f'w[{b}]' for b in bits)}}};")
+            if enum is not None and len(set(enum.values())) < (1 << width):
+                terms.append("(" + " || ".join(f"{sig} == {width}'d{v}" for v in sorted(set(enum.values()))) + ")")
+        body.append(f"  assign is_{f.name} = {' && '.join(terms)};")
+    out = [f"// {NOTE}", "`default_nettype none", "module pio_decode (",
+           "  input  logic [15:0] w,", "  output logic        legal,", "  output logic [3:0]  sd,"]
+    out.append(",\n".join(ports))
+    out += [");", "  assign sd = w[11:8];"] + body
+    out.append("  assign legal = " + " || ".join(f"is_{f.name}" for f in forms) + ";")
+    out += ["endmodule", "`default_nettype wire", ""]
     return "\n".join(out)
 
 
@@ -74,7 +96,8 @@ def md():
 
 if __name__ == "__main__":
     SPEC.check()
-    targets = {ROOT / "src" / "pio_isa_pkg.sv": sv(), ROOT / "docs" / "isa.md": md()}
+    targets = {ROOT / "src" / "pio_isa_pkg.sv": sv(), ROOT / "src" / "pio_decode.sv": decode_sv(),
+               ROOT / "docs" / "isa.md": md()}
     if "--check" in sys.argv:
         stale = [str(p) for p, text in targets.items() if not p.exists() or p.read_text() != text]
         sys.exit(f"stale generated files: {stale}. Run: make gen" if stale else 0)

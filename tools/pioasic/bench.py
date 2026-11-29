@@ -7,6 +7,8 @@ HALF = 4  # clocks per half SCK period used by the bench host
 
 
 class Bench:
+    recording = None     # set to a list to make every new bench record its trace into it
+
     def __init__(self):
         self.chip = Chip()
         self.ui = 0b100          # CS high
@@ -14,6 +16,9 @@ class Bench:
         self.wire = None         # optional callback(bench, uo, line) run every clock
         self.cycle = 0
         self.uo = self.line = 0
+        self.trace = [] if Bench.recording is not None else None   # per clock: inputs, pads, internal state
+        if self.trace is not None:
+            Bench.recording.append(self.trace)
 
     def clk(self, n=1):
         for _ in range(n):
@@ -23,6 +28,11 @@ class Bench:
             if self.wire:
                 self.wire(self, uo, line)
                 line = (out & oe) | (self.ext & ~oe & 0xFF)
+            if self.trace is not None:
+                c = self.chip
+                eng = tuple((e.pc, e.x, e.y, e.isr, e.osr, e.t, e.crc, e.icnt, e.ocnt, e.dly, len(e.tx), len(e.rx),
+                             int(e.fault)) for e in c.eng)
+                self.trace.append((self.ui, line, uo, out, oe, c.flags, c.out_r, c.dir_r, c.run, eng))
             self.chip.step(self.ui, line)
             self.cycle += 1
 

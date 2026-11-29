@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = tt_um_anirudh12032008_pioasic.v
+PROJECT_SOURCES = pio_isa_pkg.sv pio_decode.sv pio_fifo.sv pio_engine.sv pio_host_spi.sv tt_um_anirudh12032008_pioasic.sv
 
 ifneq ($(GATES),yes)
 
@@ -34,6 +34,10 @@ VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 
 endif
+
+# SystemVerilog sources, and the model that the testbench runs in lockstep with the design
+COMPILE_ARGS    += -g2012
+export PYTHONPATH := $(PWD)/../tools:$(PWD)/../tests:$(PYTHONPATH)
 
 # Allow sharing configuration between design and testbench via `include`:
 COMPILE_ARGS 		+= -I$(SRC_DIR)

@@ -4,7 +4,7 @@ project:
   author:       "Anirudh Sahu"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description:  "Four programmable timed engines that speak UART, SPI, I2C, USB and more"      # One line description of what your project does
-  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     60000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 202x155 uM.
@@ -17,7 +17,12 @@ project:
   # Source files must be in ./src and you must list each source file separately, one per line.
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
-    - "tt_um_anirudh12032008_pioasic.v"
+    - "pio_isa_pkg.sv"
+    - "pio_decode.sv"
+    - "pio_fifo.sv"
+    - "pio_engine.sv"
+    - "pio_host_spi.sv"
+    - "tt_um_anirudh12032008_pioasic.sv"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).

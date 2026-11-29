@@ -33,7 +33,6 @@ package pio_isa_pkg;
   localparam logic [3:0] COND_NTZ = 4'd11;
   localparam logic [3:0] COND_RUN = 4'd12;
   localparam logic [3:0] COND_TXNE = 4'd13;
-  function automatic logic cond_legal(input logic [3:0] v); return v == 4'd0 || v == 4'd1 || v == 4'd2 || v == 4'd3 || v == 4'd4 || v == 4'd5 || v == 4'd6 || v == 4'd7 || v == 4'd8 || v == 4'd10 || v == 4'd11 || v == 4'd12 || v == 4'd13; endfunction
 
   // enum insrc
   localparam logic [2:0] INSRC_PINS = 3'd0;
@@ -44,7 +43,6 @@ package pio_isa_pkg;
   localparam logic [2:0] INSRC_CRC = 3'd5;
   localparam logic [2:0] INSRC_T = 3'd6;
   localparam logic [2:0] INSRC_OSR = 3'd7;
-  function automatic logic insrc_legal(input logic [2:0] v); return v == 3'd0 || v == 3'd1 || v == 3'd2 || v == 3'd3 || v == 3'd4 || v == 3'd5 || v == 3'd6 || v == 3'd7; endfunction
 
   // enum outdst
   localparam logic [2:0] OUTDST_PINS = 3'd0;
@@ -55,7 +53,6 @@ package pio_isa_pkg;
   localparam logic [2:0] OUTDST_PC = 3'd5;
   localparam logic [2:0] OUTDST_ISR = 3'd6;
   localparam logic [2:0] OUTDST_T = 3'd7;
-  function automatic logic outdst_legal(input logic [2:0] v); return v == 3'd0 || v == 3'd1 || v == 3'd2 || v == 3'd3 || v == 3'd4 || v == 3'd5 || v == 3'd6 || v == 3'd7; endfunction
 
   // enum movdst
   localparam logic [2:0] MOVDST_PINS = 3'd0;
@@ -66,7 +63,6 @@ package pio_isa_pkg;
   localparam logic [2:0] MOVDST_PC = 3'd5;
   localparam logic [2:0] MOVDST_ISR = 3'd6;
   localparam logic [2:0] MOVDST_OSR = 3'd7;
-  function automatic logic movdst_legal(input logic [2:0] v); return v == 3'd0 || v == 3'd1 || v == 3'd2 || v == 3'd3 || v == 3'd4 || v == 3'd5 || v == 3'd6 || v == 3'd7; endfunction
 
   // enum src
   localparam logic [2:0] SRC_PINS = 3'd0;
@@ -77,13 +73,11 @@ package pio_isa_pkg;
   localparam logic [2:0] SRC_CRC = 3'd5;
   localparam logic [2:0] SRC_ISR = 3'd6;
   localparam logic [2:0] SRC_OSR = 3'd7;
-  function automatic logic src_legal(input logic [2:0] v); return v == 3'd0 || v == 3'd1 || v == 3'd2 || v == 3'd3 || v == 3'd4 || v == 3'd5 || v == 3'd6 || v == 3'd7; endfunction
 
   // enum movop
   localparam logic [1:0] MOVOP_NONE = 2'd0;
   localparam logic [1:0] MOVOP_INV = 2'd1;
   localparam logic [1:0] MOVOP_REV = 2'd2;
-  function automatic logic movop_legal(input logic [1:0] v); return v == 2'd0 || v == 2'd1 || v == 2'd2; endfunction
 
   // enum setdst
   localparam logic [2:0] SETDST_PINS = 3'd0;
@@ -91,13 +85,11 @@ package pio_isa_pkg;
   localparam logic [2:0] SETDST_Y = 3'd2;
   localparam logic [2:0] SETDST_PINDIRS = 3'd3;
   localparam logic [2:0] SETDST_TGL = 3'd4;
-  function automatic logic setdst_legal(input logic [2:0] v); return v == 3'd0 || v == 3'd1 || v == 3'd2 || v == 3'd3 || v == 3'd4; endfunction
 
   // enum flagop
   localparam logic [1:0] FLAGOP_SET = 2'd0;
   localparam logic [1:0] FLAGOP_CLR = 2'd1;
   localparam logic [1:0] FLAGOP_TGL = 2'd2;
-  function automatic logic flagop_legal(input logic [1:0] v); return v == 2'd0 || v == 2'd1 || v == 2'd2; endfunction
 
   // enum aluop
   localparam logic [2:0] ALUOP_ADD = 3'd0;
@@ -108,18 +100,15 @@ package pio_isa_pkg;
   localparam logic [2:0] ALUOP_SHL = 3'd5;
   localparam logic [2:0] ALUOP_SHR = 3'd6;
   localparam logic [2:0] ALUOP_PAR = 3'd7;
-  function automatic logic aluop_legal(input logic [2:0] v); return v == 3'd0 || v == 3'd1 || v == 3'd2 || v == 3'd3 || v == 3'd4 || v == 3'd5 || v == 3'd6 || v == 3'd7; endfunction
 
   // enum aludst
   localparam logic [0:0] ALUDST_X = 1'd0;
   localparam logic [0:0] ALUDST_Y = 1'd1;
-  function automatic logic aludst_legal(input logic [0:0] v); return v == 1'd0 || v == 1'd1; endfunction
 
   // enum tap
   localparam logic [1:0] TAP_OFF = 2'd0;
   localparam logic [1:0] TAP_IN = 2'd1;
   localparam logic [1:0] TAP_OUT = 2'd2;
-  function automatic logic tap_legal(input logic [1:0] v); return v == 2'd0 || v == 2'd1 || v == 2'd2; endfunction
 
   // engine config registers
   localparam int CLKDIV_INDEX = 0;
