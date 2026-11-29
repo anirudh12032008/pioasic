@@ -40,7 +40,7 @@ Not done: USB transmit, 10 Mbit Ethernet, CAN, SWD.
 
 | Technique | Result so far | Kind |
 |---|---|---|
-| RTL against the Python model at every clock, pads and every engine register | 893,750 clocks of directed scenarios and 4,061,734 clocks of 200 random programs: all equal | RTL simulation |
+| RTL against the Python model at every clock, pads and every engine register | 893,750 clocks of directed scenarios and 66.8 million clocks of 3,200 random programs: all equal | RTL simulation |
 | Functional coverage | 201 of 201 goals | model |
 | Formal proofs by induction: FIFO, decoder, engine halt/fault/reset, host command | 4 of 4 pass | formal |
 | Assembler round trip | all 36,976 legal words, 5 side-set widths | model |

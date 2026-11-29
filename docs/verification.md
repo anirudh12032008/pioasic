@@ -24,6 +24,8 @@ Each scenario runs once on the model, which records its inputs, its pads and its
 |---|---|---|
 | Directed: 12 program scenarios, 6 device scenarios, 7 corner cases (60 traces) | 893,750 | all equal |
 | Random programs, seeds 0 to 199 (`make replay N=200`) | 4,061,734 | all equal |
+| Random programs, seeds 1000 to 3999 (`make campaign FIRST=1000 N=3000`, log in `results/random.log`) | 62,780,789 | all equal |
+| cocotb on Icarus (`make lockstep`): 24 directed scenarios and 3 random seeds | about 942,000 | 25 of 25 tests pass |
 
 `make lockstep` runs this in cocotb on Icarus, which is the form the gate-level flow uses. `make replay` runs the same comparison compiled with Verilator, comparing the pads and a CRC of every engine register at every clock, about a thousand times faster. The nightly workflow in `.github/workflows/nightly.yaml` is set up to run 25,000 random programs a night; it has not run yet because the repository is not on GitHub.
 
