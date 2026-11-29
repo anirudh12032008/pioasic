@@ -2,9 +2,11 @@ name: nightly-random
 
 # Random lockstep campaign: 10 shards of 2,500 random programs each night, so 100,000 programs
 # every four nights. Seeds never repeat: they are derived from the run number.
+# The nightly schedule is switched off while the repository is private, because private
+# repositories have limited Actions minutes. To turn it on, add under `on:`
+#   schedule:
+#     - cron: "30 20 * * *"
 on:
-  schedule:
-    - cron: "30 20 * * *"
   workflow_dispatch:
 
 jobs:
