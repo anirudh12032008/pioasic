@@ -256,5 +256,49 @@
    "fifo",
    "engine"
   ]
+ },
+ {
+  "file": "pio_engine.sv",
+  "line": 349,
+  "op": "1->0",
+  "before": "chg_wait_n = 1'b1;",
+  "after": "chg_wait_n = 1'b0;",
+  "lint": false,
+  "directed": true,
+  "d-pads": true,
+  "random": true,
+  "r-pads": true,
+  "formal": false,
+  "formal_proofs": []
+ },
+ {
+  "file": "pio_engine.sv",
+  "line": 412,
+  "op": "1->0",
+  "before": "tx_pop = 1'b1;",
+  "after": "tx_pop = 1'b0;",
+  "lint": false,
+  "directed": true,
+  "d-pads": true,
+  "random": true,
+  "r-pads": true,
+  "formal": false,
+  "formal_proofs": []
+ },
+ {
+  "file": "pio_host_spi.sv",
+  "line": 47,
+  "op": "eq->ne",
+  "before": "wire        byte_done = cs_active && rise && (h_bit == 3'd7);",
+  "after": "wire        byte_done = cs_active && rise && (h_bit != 3'd7);",
+  "lint": false,
+  "directed": true,
+  "d-pads": true,
+  "random": true,
+  "r-pads": true,
+  "formal": true,
+  "formal_proofs": [
+   "host"
+  ]
  }
 ]

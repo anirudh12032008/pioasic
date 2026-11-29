@@ -85,8 +85,8 @@ The engine proof was checked for vacuity: with `&& !fault` removed from the run 
 | 7 | I2C program | STOP setup time was one tick, under the 0.6 µs minimum at 400 kHz | Review of the timing budget |
 | 8 | Flow proof commit | The source file was not renamed, so `info.yaml` pointed at a file that did not exist | Lint on the committed tree |
 | 9 | FIFO formal setup | The FIFO's "caller never overflows" assumption would have silently applied inside the engine proof too, hiding any engine bug of that kind | Review before trusting the first PASS. Inside the engine it is now an assertion. |
-
-No RTL bug has been found by lockstep yet. The RTL was written from the model after the model's bugs were fixed, which is the likely reason; the random runs and mutation testing are what will show whether the comparison is strong or merely agreeable.
 | 10 | Host interface (design finding, not a coding bug) | Reads fail at SCK = clk/4: the reply bit reaches the pad 4 clocks after the SCK edge that asks for it, which is exactly one SCK period. Writes are fine. | Reasoning about the bench's sample point when adding faster host rates to the random scenarios. The limit is now documented (reads at clk/6 or slower, clk/8 recommended). |
 | 11 | WS2812 program | 0-bit high time was 250 ns and low time 1000 ns, each on the edge of its datasheet window | The WS2812 stand-in's window check. Proportions changed from 2/5/3 to 3/4/3 ticks. |
 | 12 | Host test | A UART receiver attached before setup sees the TX pad low from reset as a break | Host library test. Documented: set the idle level before enabling the receiver. |
+
+No RTL-versus-model difference has been found by lockstep, in 4.9 million clocks. The RTL was written from the model after the model's bugs were fixed, which is the likely reason. Mutation testing (`results/mutation.md`) is the evidence that the comparison would notice a difference if there were one.
