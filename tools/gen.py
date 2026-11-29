@@ -65,6 +65,33 @@ def decode_sv():
     return "\n".join(out)
 
 
+def host_tables():
+    """Constants and assembled programs for the MicroPython host library (it cannot read TOML)."""
+    from pioasic.asm import assemble_file
+    jmp = SPEC.forms["jmp"]
+    out = [f"# {NOTE}", "# Constants for host/pioasic_host.py, plus every example program already assembled.", "",
+           f"CMD = {dict(SPEC.cmds)!r}", ""]
+    for label, table in (("REGS", SPEC.regs), ("GREGS", SPEC.gregs), ("SREGS", SPEC.sregs)):
+        out.append(f"{label} = {{")
+        for r in table.values():
+            fields = {f["name"]: (f["lo"], f["hi"] - f["lo"] + 1, f["reset"]) for f in r["fields"]}
+            out.append(f"    {r['name']!r}: ({r.get('index', 0)}, {fields!r}),")
+        out.append("}")
+        out.append("")
+    out += ["# a word w is a jump when (w & JMP_MASK) == JMP_VALUE; its target is the low JMP_ADDR_BITS bits",
+            f"JMP_MASK = 0x{jmp.mask:04x}", f"JMP_VALUE = 0x{jmp.value:04x}",
+            f"JMP_ADDR_BITS = {len(jmp.fields['addr'][0])}", "",
+            "# name: (words assembled at address 0, wrap_bot, wrap_top, side-set bits)", "PROGRAMS = {"]
+    for path in sorted((ROOT / "docs" / "programs").glob("*.pasm")):
+        progs = assemble_file(path)
+        for p in progs:
+            delta = p.origin
+            words = [(w - delta) if (w & jmp.mask) == jmp.value else w for w in p.words]
+            out.append(f"    {p.name!r}: ({words!r}, {p.wrap_bot - delta}, {p.wrap_top - delta}, {p.side_set}),")
+    out += ["}", ""]
+    return "\n".join(out)
+
+
 def md():
     out = ["# Instruction set reference", "", f"*{NOTE}*", "",
            "Each instruction is 16 bits. In the patterns, `s` is the side-set/delay field and the other letters are "
@@ -97,7 +124,7 @@ def md():
 if __name__ == "__main__":
     SPEC.check()
     targets = {ROOT / "src" / "pio_isa_pkg.sv": sv(), ROOT / "src" / "pio_decode.sv": decode_sv(),
-               ROOT / "docs" / "isa.md": md()}
+               ROOT / "docs" / "isa.md": md(), ROOT / "host" / "pioasic_tables.py": host_tables()}
     if "--check" in sys.argv:
         stale = [str(p) for p, text in targets.items() if not p.exists() or p.read_text() != text]
         sys.exit(f"stale generated files: {stale}. Run: make gen" if stale else 0)

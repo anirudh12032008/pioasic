@@ -86,13 +86,16 @@ def make(name, fn):
     return run
 
 
-for _module in (test_programs, test_devices, test_corner):
+# Gate-level simulation is far slower, so there it runs every example program and device scenario
+# but leaves the alignment sweeps and the random programs to the RTL runs.
+GATE_LEVEL = os.environ.get("GATES") == "yes"
+for _module in (test_programs, test_devices) if GATE_LEVEL else (test_programs, test_devices, test_corner):
     for _name, _fn in inspect.getmembers(_module, inspect.isfunction):
         if _name.startswith("test_") and _fn.__module__ == _module.__name__:
             globals()["lockstep_" + _name[5:]] = make("lockstep_" + _name[5:], _fn)
 
 
-@cocotb.test()
+@cocotb.test(skip=GATE_LEVEL)
 async def lockstep_random(dut):
     """Random programs, configuration, pins and host traffic. SEEDS=first:count picks the seeds."""
     cocotb.start_soon(Clock(dut.clk, 16666, unit="ps").start())

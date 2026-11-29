@@ -86,3 +86,23 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 
 **Chosen:** Each scenario runs once on the model and records inputs, pads and internal registers per clock. The inputs are replayed into the RTL and everything is compared at every clock. The same test runs on the gate-level netlist, comparing pads only.
 **Rejected:** Stepping model and simulator together inside cocotb. It would need every scenario rewritten as a coroutine. Replay is sound because the recorded inputs are only valid while the outputs match, and the outputs are asserted equal at every clock.
+
+## D4.2 — Coverage is collected on the model, not in the simulator (29 Nov 2026)
+
+**Chosen:** The Python model counts 201 coverage goals while any scenario runs. Because lockstep shows the RTL equal to the model at every clock of those scenarios, model coverage is RTL coverage for them.
+**Rejected:** SystemVerilog covergroups. Neither Icarus nor Yosys supports them, and they would be a second definition of the same events.
+
+## D4.3 — A compiled replay harness beside cocotb (29 Nov 2026)
+
+**Chosen:** `test/replay.cpp` with Verilator compares pads and a CRC of all engine registers at about a million clocks per second. cocotb stays as the test that the gate-level flow runs.
+**Rejected:** cocotb alone. At about 1,500 clocks per second, 100,000 random programs and a mutation campaign were out of reach.
+
+## D4.4 — Gate-level runs skip the random programs and alignment sweeps (29 Nov 2026)
+
+**Chosen:** Under `GATES=yes` the test runs every example program and device scenario, comparing pads at every clock.
+**Rejected:** The full suite at gate level. It would take many hours per run on Icarus, and random programs find RTL-versus-model differences, which gate level is not there to find. This will be revisited once the first gate-level run has been timed.
+
+## D6.1 — The host library's constants and programs are generated (29 Nov 2026)
+
+**Chosen:** `host/pioasic_tables.py` is generated from the spec and the assembled example programs, and `make test` fails if it is stale.
+**Rejected:** Typing command codes and register layouts into the MicroPython file. MicroPython cannot read TOML, but a hand copy would be exactly the kind of drift the single spec file exists to prevent.

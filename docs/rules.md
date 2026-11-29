@@ -97,7 +97,7 @@ From https://tinytapeout.com/specs/pinouts/. Each Pmod uses the top row (`uio[3:
 
 ## 5. What these rules force on the design
 
-- **Host SPI must be oversampled.** At 60 MHz with about 10 ns of pad delay each way, and possibly 20 ns, SCK from the RP2350 has to be synchronised and edge-detected in the `clk` domain. That caps host SCK at roughly `clk/4`, which is 15 MHz at 60 MHz. Phase 1 confirms the number.
+- **Host SPI must be oversampled.** SCK from the RP2350 is synchronised and edge-detected in the `clk` domain. Writes work up to `clk/4` (proved in `formal/host.sby`). Reads need `clk/6` or slower, because the reply bit takes 4 clocks to reach the pad after the SCK edge that asks for it (found in simulation, see `docs/verification.md`). With pad delay on top, the host library recommends `clk/8`: 7.5 MHz at 60 MHz.
 - **Outputs stay well below 30 MHz.** With outputs registered at the pads, the highest pin toggle rate is `clk/2`, which is 30 MHz. That is at or below the 33–66 MHz pad estimate. 10BASE-T Manchester needs 20 MHz edges (10 Mbit, two half-bits per bit), and 60 MHz gives only 3 clocks per half-bit. Phase 1 must show whether that is enough or cut Ethernet.
 - **Every program reloads after reselect.** The host library must treat power-up and reselect the same way: reset, load, configure, run.
 - **The area budget is about 1.2 mm², routed in four metals.** Instruction memory as flip-flops or SRAM is the biggest area decision, and the SRAM route has integration risk (row 15).

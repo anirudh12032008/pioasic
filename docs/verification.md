@@ -22,10 +22,38 @@ Each scenario runs once on the model, which records its inputs, its pads and its
 
 | Scenario set | Clocks compared | Result |
 |---|---|---|
-| The 12 protocol scenarios (all eight programs) | about 235,000 | all equal |
-| Random programs, configuration, pins and host traffic | see `make random` below | |
+| Directed: 12 program scenarios, 6 device scenarios, 6 corner cases (58 traces) | 872,918 | all equal |
+| Random programs, seeds 0 to 199 (`make replay N=200`) | 4,061,734 | all equal |
+
+`make lockstep` runs this in cocotb on Icarus, which is the form the gate-level flow uses. `make replay` runs the same comparison compiled with Verilator, comparing the pads and a CRC of every engine register at every clock, about a thousand times faster. The nightly workflow in `.github/workflows/nightly.yaml` is set up to run 25,000 random programs a night; it has not run yet because the repository is not on GitHub.
+
+A random scenario is 64 random instructions (97 % legal), random configuration for all four engines, random pin activity, and 40 random host actions: pushes, pops, status reads, injected instructions, flag writes, engine resets, and rewrites of configuration and memory while engines run. Host SCK varies from clk/4 to clk/8.
 
 **Does the comparison bite?** I changed `x--` in the RTL to subtract 2. The UART scenario failed at clock 10,222, naming engine 0 and register `x` (5 against 6). The change was then reverted. A full mutation campaign is still to come.
+
+## Independent device stand-ins (`tests/devices.py`, model, and RTL through lockstep)
+
+These work on pin levels only and import nothing from the model, assembler or spec.
+
+| Device | What it checks |
+|---|---|
+| UART monitor | 8N1 framing at 115200 baud with the real divider (65 + 27/256 at 60 MHz) |
+| SPI flash | JEDEC ID and memory read, chip select, bit order, clock phase |
+| I2C sensor | address match, register pointer, repeated START, clock stretching, NACK on a wrong address, no SDA movement while SCL is high |
+| WS2812 strip | every pulse width in nanoseconds against the datasheet windows, with the real 7.5 divider |
+| JTAG TAP | the 16-state controller; the engine reads IDCODE through it |
+
+## Functional coverage (`make coverage`, model)
+
+201 goals: every jump condition taken and not taken; every wait kind stalling, completing and timing out; every source and destination of `in`, `out`, `mov`, `set` and `alu` with shift counts of 1, 2 to 31 and 32; every push and pull outcome; FIFO full and empty crossings, a push and a pop in the same clock, both overflow flags; divider of 1, small, large and fractional; all side-set widths; wrap; one engine's wait ending on a flag set by another; every kind of host access while the target engine runs; two engines writing one pin.
+
+| Suite | Goals hit |
+|---|---|
+| Directed scenarios alone | 90 of 201 (45 %) |
+| 150 random programs alone | 199 of 201 (99 %) |
+| Together | **201 of 201** |
+
+The first measurement was 86 %. The misses were shift counts of exactly 1 and 32, a same-clock push and pop, and pin conflicts. The generator was biased toward the first, and directed tests in `tests/test_corner.py` were written for the others.
 
 ## Formal proofs (`make formal`, SymbiYosys with bitwuzla)
 
@@ -59,3 +87,6 @@ The engine proof was checked for vacuity: with `&& !fault` removed from the run 
 | 9 | FIFO formal setup | The FIFO's "caller never overflows" assumption would have silently applied inside the engine proof too, hiding any engine bug of that kind | Review before trusting the first PASS. Inside the engine it is now an assertion. |
 
 No RTL bug has been found by lockstep yet. The RTL was written from the model after the model's bugs were fixed, which is the likely reason; the random runs and mutation testing are what will show whether the comparison is strong or merely agreeable.
+| 10 | Host interface (design finding, not a coding bug) | Reads fail at SCK = clk/4: the reply bit reaches the pad 4 clocks after the SCK edge that asks for it, which is exactly one SCK period. Writes are fine. | Reasoning about the bench's sample point when adding faster host rates to the random scenarios. The limit is now documented (reads at clk/6 or slower, clk/8 recommended). |
+| 11 | WS2812 program | 0-bit high time was 250 ns and low time 1000 ns, each on the edge of its datasheet window | The WS2812 stand-in's window check. Proportions changed from 2/5/3 to 3/4/3 ticks. |
+| 12 | Host test | A UART receiver attached before setup sees the TX pad low from reset as a break | Host library test. Documented: set the idle level before enabling the receiver. |

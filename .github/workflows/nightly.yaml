@@ -1,0 +1,35 @@
+name: nightly-random
+
+# Random lockstep campaign: 10 shards of 2,500 random programs each night, so 100,000 programs
+# every four nights. Seeds never repeat: they are derived from the run number.
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+jobs:
+  campaign:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y verilator zlib1g-dev
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Run 2,500 random programs
+        run: |
+          make .venv
+          make campaign FIRST=$(( 1000 + ${{ github.run_number }} * 25000 + ${{ matrix.shard }} * 2500 )) N=2500
+          ! grep -q MISMATCH results/random.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: random-${{ matrix.shard }}
+          path: |
+            results/random.log
+            build/traces/campaign/

@@ -3,7 +3,7 @@ PDK_REV := 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
 PDK_URL := https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$(PDK_REV)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell
 LIB     := pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
 
-.PHONY: pdk area gen test asm lint rtl-area lockstep random formal replay coverage
+.PHONY: pdk area gen test asm lint rtl-area lockstep random formal replay coverage mutation campaign
 PY := .venv/bin/python
 pdk: $(LIB)
 $(LIB):
@@ -68,3 +68,13 @@ coverage: .venv
 # Formal proofs with SymbiYosys (needs sby and bitwuzla): FIFO, decoder, engine safety, host halt/reset.
 formal:
 	@for n in fifo decode engine host; do sby -f -d /tmp/sby_$$n formal/$$n.sby | grep -E "DONE|failed assertion" ; done
+
+# Mutation testing: inject MUTANTS small bugs into the RTL and record which technique catches each
+# (about 20 s per mutant). Needs `make replay` first. Writes results/mutation.md.
+MUTANTS ?= 150
+mutation: .venv
+	$(PY) tools/mutate.py $(MUTANTS) 1
+
+# Random campaign, 100 seeds at a time: make campaign FIRST=1000 N=5000. Appends to results/random.log.
+campaign: .venv $(BUILD)/replay/Vvtop
+	$(PY) tools/campaign.py $(FIRST) $(N)

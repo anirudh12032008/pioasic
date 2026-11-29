@@ -37,6 +37,7 @@ endif
 
 # SystemVerilog sources, and the model that the testbench runs in lockstep with the design
 COMPILE_ARGS    += -g2012
+export GATES
 export PYTHONPATH := $(PWD)/../tools:$(PWD)/../tests:$(PYTHONPATH)
 
 # Allow sharing configuration between design and testbench via `include`:
