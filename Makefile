@@ -53,7 +53,7 @@ N     ?= 50
 BUILD := build
 $(BUILD)/replay/Vvtop: $(SRCS) test/vtop.sv test/replay.cpp
 	mkdir -p $(BUILD)/replay && verilator --cc --exe --build -O2 -Wno-fatal -Wno-UNUSEDPARAM --top-module vtop -Mdir $(BUILD)/replay \
-	  -LDFLAGS -lz $(SRCS) test/vtop.sv test/replay.cpp >/dev/null
+	  -LDFLAGS -lz $(abspath $(SRCS) test/vtop.sv test/replay.cpp) >/dev/null
 
 replay: .venv $(BUILD)/replay/Vvtop
 	$(PY) tools/mktraces.py $(BUILD)/traces/directed directed
