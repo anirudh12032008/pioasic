@@ -33,7 +33,7 @@ Each engine has: a 6-bit program counter with a loop range, scratch registers X 
 
 **Host.** The demo board's RP2350 loads programs and exchanges data over SPI (mode 0, at most 4.5 MHz at a 36 MHz chip clock). Commands: write memory, write configuration, push, pop, execute one instruction, read status, start/stop/reset engines, set and clear flags. All state is lost when the design is deselected, so the host reloads.
 
-**Programs.** Eight are written and work in simulation:
+**Programs.** Ten are written and work in simulation. The last two were written after the hardware was frozen (git tag `rtl-freeze`), with no hardware change:
 
 | Protocol | Instructions |
 |---|---|
@@ -45,6 +45,8 @@ Each engine has: a 6-bit program counter with a loop range, scratch registers X 
 | PS/2 receive, parity, watchdog | 15 |
 | JTAG TAP driver | 6 |
 | Low-speed USB receive | 28 |
+| Low-speed USB transmit (after freeze) | 50 |
+| CAN receive, CRC-15, stuff errors (after freeze) | 53 |
 
 ## 3. Set up and run
 
@@ -109,12 +111,12 @@ Other targets: `make lint`, `make asm`, `make coverage`, `make formal`, `make lo
 
 All results are simulation or formal, none from hardware.
 
-- **Lockstep:** the RTL is compared with the model at every clock, including every register in every engine. About 67 million clocks over directed tests and 3,200 random programs, with no mismatch.
+- **Lockstep:** the RTL is compared with the model at every clock, including every register in every engine. About 2.16 billion clocks over directed tests and 103,200 random programs (100,000 of them on GitHub Actions), with no mismatch.
 - **Device stand-ins** that share no code with the model: UART monitor, SPI flash, I2C sensor, WS2812 strip, JTAG TAP.
 - **Formal proofs** (SymbiYosys, by induction): FIFO correctness, decoder completeness, engine halt/fault/reset safety, and that the host can halt and reset any engine within 68 clocks from any state.
 - **Coverage:** 201 of 201 goals.
 - **Mutation testing:** 120 injected bugs. Random programs caught 93 %, directed tests 72 %, formal 22 %, all together 96 %. After one gap was closed, every behaviour-changing mutant is caught; the 3 survivors are equivalent.
-- **Bugs found:** 13, all listed in `docs/verification.md`.
+- **Bugs found:** 15, all listed in `docs/verification.md`.
 
 ## 6. Hardening
 
@@ -132,8 +134,8 @@ About 75 % of the planned project is complete. See `REMAINING_WORK.md` for every
 |---|---|
 | Rules, architecture, decisions documented | Passing GDS and precheck |
 | Spec, assembler, disassembler, model | Gate-level simulation |
-| Eight programs working in simulation | 100,000 random programs (3,200 done) |
-| RTL matching the model | USB transmit, Ethernet, CAN |
+| Ten programs working in simulation, two added after the freeze | Ethernet, SWD, CAN transmit |
+| RTL matching the model; 100,000 random programs | |
 | Lockstep, proofs, coverage, mutation testing | Anything on real hardware |
 | Host library (tested against the model only) | Owner's review entries in `docs/ai-usage.md` |
 

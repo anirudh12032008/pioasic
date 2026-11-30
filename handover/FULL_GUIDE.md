@@ -143,7 +143,7 @@ The side-set/delay field is split by configuration: the top `side_cnt` bits driv
 
 ## 6. The protocol programs
 
-Eight programs are in `docs/programs/`. Each file starts with a comment block that explains its configuration. All run on the model against device stand-ins, and the RTL matches the model on all of them.
+Ten programs are in `docs/programs/`. The last two were written after the hardware was tagged `rtl-freeze`, with no change to `src/` since (`git diff rtl-freeze -- src` is empty). That is the direct answer to the competition's question: the chip learned protocols it was not designed for. Each file starts with a comment block that explains its configuration. All run on the model against device stand-ins, and the RTL matches the model on all of them.
 
 | Program | Instructions | What it does |
 |---|---|---|
@@ -155,11 +155,13 @@ Eight programs are in `docs/programs/`. Each file starts with a comment block th
 | `ps2_rx.pasm` | 15 | Keyboard or mouse receive with parity check and a 2 ms watchdog |
 | `jtag.pasm` | 6 | TAP driver: the host sends TMS and TDI for each clock, so any TAP path works |
 | `usb_ls_rx.pasm` | 28 | Low-speed USB receive: clock recovery, NRZI decoding, bit unstuffing, CRC16, end of packet |
+| `usb_ls_tx.pasm` | 50 | Low-speed USB transmit: NRZI, bit stuffing, CRC16, end of packet. **Written after the RTL freeze** |
+| `can_rx.pasm` | 53 | CAN receive: bit timing, unstuffing, stuff errors, DLC, CRC-15. **Written after the RTL freeze** |
 
 **How the USB receiver works.** USB sends no clock. A 0 bit is a change of the line; a 1 bit is no change for one bit time; after six 1s the sender inserts a 0. The program uses `waitt change`: wait for the line to change, or for the timer to expire. A change is a 0 bit, and re-arms the timer from that edge, which is clock recovery. A timeout is a 1 bit. The run counter spots six 1s so the next 0 can be dropped. The CRC register checks the packet. Timer constants are derived from one value, `BIT`, the number of clocks per bit (24 at 36 MHz), so the program can be retuned for another clock by changing one line.
 
 > **In simple words**
-> Each program is a short recipe for one way of talking. The cleverest is the USB one: USB doesn't send a beat to keep time, so the engine keeps time by itself and resets its timer every time the signal changes, the way you might keep pace by listening for footsteps. All the technical details are in the section above.
+> Each program is a short recipe for one way of talking. Two recipes, CAN and USB sending, were written after the chip's design was frozen, which shows it can learn new languages without being rebuilt. The cleverest is the USB receiver: USB doesn't send a beat to keep time, so the engine keeps time by itself and resets its timer every time the signal changes, the way you might keep pace by listening for footsteps. All the technical details are in the section above.
 
 ## 7. The host interface and host library
 
@@ -278,7 +280,8 @@ There are two forms. `test/test.py` runs in cocotb on Icarus; Tiny Tapeout's CI 
 | Scenario set | Clocks | Result |
 |---|---|---|
 | Directed: programs, devices, corner cases | about 0.9 million | all equal |
-| Random programs (3,200, including a 3,000-program campaign) | about 66 million | all equal |
+| Random programs, locally (3,200) | about 67 million | all equal |
+| Random programs on GitHub Actions (100,000, all distinct seeds; `results/campaign.md`) | 2,090,684,788 | all equal |
 
 A random scenario is 64 random instructions (97 % legal), random configuration, random pin activity and 40 random host actions, including rewriting memory and configuration while engines run, at host speeds from clk/4 to clk/8.
 
@@ -533,7 +536,7 @@ The full log is `docs/decisions.md`. The most important:
 - **36 MHz clock**, not 60: 10 Mbit Ethernet is not possible.
 - **Host SPI reads** need SCK at most clk/6. Writes work up to clk/4.
 - **TX pin low from reset** until a program sets it high, which a UART receiver sees as a break. Set the idle level before enabling the receiver.
-- **USB transmit, CAN, SWD, Ethernet** are not written.
+- **Ethernet, SWD and CAN transmit** are not written. USB transmit and receive together are 78 instructions, so a USB device reloads between them.
 - **Nothing has run on hardware.** The MicroPython demo's pin numbers are unchecked.
 - **Shared authorship:** most tests and the model came from the same author as the RTL; device stand-ins reduce this risk.
 - **Gate-level runs** skip the random scenarios and alignment sweeps to save time (D4.4).

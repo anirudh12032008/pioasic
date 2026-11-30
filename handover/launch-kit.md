@@ -16,8 +16,10 @@ Repository link to use everywhere: https://github.com/anirudh12032008/pioasic
 >
 > Most chips have one fixed circuit per protocol. Mine, pioasic, has small programmable engines instead. Every instruction takes an exact number of clock ticks, so a program is really a description of a waveform. There's no USB circuit in it at all. One instruction, "wait for the line to change, or give up when the timer runs out", turns out to be both USB's clock recovery and its decoder.
 >
+> The test I cared about most: after freezing the hardware design, I wrote a CAN bus receiver as a program. It worked without changing a single line of the chip.
+>
 > What I learned:
-> → Verification is most of the work. The hardware is checked against a separate software model at every clock tick, about 67 million so far, plus formal proofs and deliberately injected bugs to test the tests.
+> → Verification is most of the work. The hardware is checked against a separate software model at every clock tick, 2 billion clocks across 100,000 random programs, plus formal proofs and deliberately injected bugs to test the tests.
 > → Area isn't the limit on this process, wiring is. My first design fit the cells easily but couldn't be routed, so I'm cutting it down.
 >
 > Honest status: everything works in simulation. The physical layout hasn't passed the fab's checks yet.
@@ -32,16 +34,17 @@ Repository link to use everywhere: https://github.com/anirudh12032008/pioasic
 
 **Single post (under 280 characters):**
 
-> Built a chip that learns wire protocols from software: UART in 6 instructions, low-speed USB receive in 28, no protocol hardware inside. Checked against a software model at every clock for ~67M clocks. Layout still in progress. github.com/anirudh12032008/pioasic
+> Built a chip that learns wire protocols from software. After freezing the hardware I taught it CAN, in 53 instructions. Checked against a model every clock for 2B clocks. Layout WIP. github.com/anirudh12032008/pioasic
 
 **Thread version:**
 
 1. I've been building a chip for Jane Street's protocol emulator competition. The rule: it must learn new protocols after it's made. Here's how mine works 🧵
 2. Small engines run short programs. Each instruction takes an exact number of clock ticks, so a program *is* a waveform. UART TX: 6 instructions.
-3. No USB circuit anywhere. One instruction, "wait for a pin change or a timeout", does USB's clock recovery and NRZI decoding. A run counter handles bit stuffing; a CRC register checks the packet. 28 instructions.
-4. Verification: the hardware is compared against a separate Python model at every clock tick. ~67M clocks, 0 mismatches. Plus formal proofs, and 120 deliberately injected bugs to see if the tests notice.
-5. The surprise: 4 engines fit the area but not the wiring. Only one metal layer runs horizontally on this process. Cutting down and re-routing now; the layout hasn't passed checks yet.
-6. Everything is open: github.com/anirudh12032008/pioasic
+3. After freezing the hardware I wrote a CAN receiver (53 instructions) and a USB transmitter (50) as programs. No hardware change. That's the whole point.
+4. No USB circuit anywhere. One instruction, "wait for a pin change or a timeout", does USB's clock recovery and NRZI decoding. A run counter handles bit stuffing; a CRC register checks the packet. 28 instructions.
+5. Verification: the hardware is compared against a separate Python model at every clock tick. 2 billion clocks over 100,000 random programs, 0 mismatches. Plus formal proofs, and 120 deliberately injected bugs to see if the tests notice.
+6. The surprise: 4 engines fit the area but not the wiring. Only one metal layer runs horizontally on this process. Cutting down and re-routing now; the layout hasn't passed checks yet.
+7. Everything is open: github.com/anirudh12032008/pioasic
 
 ### 3. Hacker News
 
@@ -55,7 +58,7 @@ Repository link to use everywhere: https://github.com/anirudh12032008/pioasic
 >
 > The design is in the style of the RP2040's PIO: small engines run short programs where every instruction has a fixed cycle cost, so programs describe waveforms. The difference is that there are no protocol-specific blocks. Each engine has a timer with a "wait for a pin event or a timeout" instruction, a run counter, a CRC register with a programmable polynomial, and a small ALU. Low-speed USB receive (NRZI decoding, clock recovery from edges, bit unstuffing, CRC16) is a 28-instruction program built from those.
 >
-> Verification: a Python cycle-accurate model is the reference. The SystemVerilog is replayed against it with every engine register compared at every clock, about 67 million clocks across directed tests and 3,200 random programs. There are four SymbiYosys proofs (FIFO, decoder, engine halt/fault/reset, host command latency), 201 coverage goals, and mutation testing over 120 injected bugs.
+> Verification: a Python cycle-accurate model is the reference. The SystemVerilog is replayed against it with every engine register compared at every clock, about 2.1 billion clocks across directed tests and 100,000 random programs. There are four SymbiYosys proofs (FIFO, decoder, engine halt/fault/reset, host command latency), 201 coverage goals, and mutation testing over 120 injected bugs.
 >
 > What doesn't work yet: no layout has passed precheck. Four engines route badly because only Metal2 to Metal4 carry signals and Metal3 is the only horizontal layer; 2- and 3-engine versions are being hardened. Timing closes at 40 MHz, not the 60 I planned. Nothing has run on hardware.
 >
@@ -74,7 +77,7 @@ Repository link to use everywhere: https://github.com/anirudh12032008/pioasic
 > 6 instructions → a UART.
 > 28 instructions → a USB receiver.
 >
-> Every result so far is from simulation, checked tick by tick against a separate model, about 67 million times.
+> Every result so far is from simulation, checked tick by tick against a separate model, over 2 billion times.
 > The physical layout is the next fight.
 >
 > Built for Jane Street's chip design competition 🔧
@@ -124,7 +127,7 @@ Title: *First-year project: a chip that learns protocols from software (simulati
 | 3–12 s | "Jane Street asked for a chip you can reprogram after it's made, to speak protocols nobody designed it for." | Talking head, then the competition page title |
 | 12–22 s | "So I built small engines. Every instruction takes exact clock ticks, so a program is a waveform. Six lines: a UART." | `uart_tx.pasm` beside a waveform of `uo_out[4]` |
 | 22–32 s | "One instruction waits for a pin change or a timeout. That's USB's clock recovery and decoder, in software." | The `waitt change` line highlighted in the USB program |
-| 32–40 s | "Every clock, the hardware is checked against a separate model. Sixty-seven million clocks, zero mismatches." | Terminal running `make replay`, ending on "0 failed" |
+| 32–40 s | "After I froze the hardware, I taught it CAN bus. Just a program. Then two billion clocks against a model: zero mismatches." | Terminal running `make replay`, ending on "0 failed" |
 | 40–52 s | "The hard part wasn't logic, it was wiring. Four engines fit, but the wires didn't. So I'm cutting down." | `results/README.md` routing table, the Metal3 97 % row highlighted |
 | 52–60 s | "It's all open source. Link's in my bio. Tell me what protocol you'd teach it next." | Talking head, GitHub URL on screen |
 

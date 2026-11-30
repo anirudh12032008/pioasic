@@ -28,7 +28,8 @@ Every instruction takes an exact number of clock ticks, so a program *is* a wave
 ### Key features
 
 - Programmable engines sharing a 64-instruction memory, each with shift registers, FIFOs, a fractional clock divider, a timer, a CRC register and a run counter
-- Eight working protocol programs (simulation): UART TX and RX, SPI modes 0 to 3, I2C with clock stretching, WS2812, PS/2, JTAG, low-speed USB receive
+- Ten working protocol programs (simulation): UART TX and RX, SPI modes 0 to 3, I2C with clock stretching, WS2812, PS/2, JTAG, low-speed USB receive and transmit, and CAN receive
+- Two of them, CAN receive and USB transmit, were written after the hardware was frozen (git tag `rtl-freeze`), with no hardware change: the flexibility the competition asks for
 - One spec file (`spec/isa.toml`) from which the assembler, model, hardware decoder, documentation and host library tables are all generated
 - Verification: lockstep against a reference model at every clock, formal proofs, functional coverage and mutation testing
 
@@ -76,7 +77,7 @@ pioasic/
 │   ├── mutate.py            Mutation testing
 │   └── cov.py               Functional coverage report
 ├── docs/                  Documentation
-│   ├── programs/            The eight protocol programs (.pasm)
+│   ├── programs/            The ten protocol programs (.pasm)
 │   ├── isa.md               Instruction set reference (generated)
 │   ├── architecture.md      Why this design, with area numbers
 │   ├── verification.md      How it was verified, every bug found
@@ -188,8 +189,8 @@ The settings that matter:
 ## Current status and known limitations
 
 **Works, in simulation:**
-- All eight protocol programs, against independent device stand-ins
-- The hardware matches the reference model at every clock: about 67 million clocks of directed and random programs, no mismatch
+- All ten protocol programs, against independent device stand-ins and decoders
+- The hardware matches the reference model at every clock: 100,000 random programs on GitHub Actions plus directed tests, about 2.16 billion clocks, no mismatch
 - Four formal proofs pass; 201 of 201 coverage goals hit; every behaviour-changing injected bug caught by mutation testing
 - Timing closes at 40 MHz in the hardening flow
 
@@ -198,12 +199,12 @@ The settings that matter:
 - The clock was lowered from the planned 60 MHz to 36 MHz, which rules out 10 Mbit Ethernet.
 - Host SPI reads need SCK at most clk/6 (writes work up to clk/4). Recommended: clk/8 (4.5 MHz).
 - The TX pin is low from reset until a program sets it high, which a UART receiver sees as a break.
-- USB transmit, Ethernet and CAN are not written.
+- Ethernet, SWD and CAN transmit are not written. USB transmit and receive together (78 instructions) do not fit the 64-word memory at the same time.
 - Nothing has run on an FPGA or real silicon.
 
 ## Roadmap
 
-In priority order: a passing layout with precheck and gate-level simulation; 100,000 random programs; a protocol added after the design is frozen (CAN); USB transmit; hardware testing. Full details and exact steps: [handover/REMAINING_WORK.md](handover/REMAINING_WORK.md).
+In priority order: a passing layout with precheck and gate-level simulation; hardware testing; CAN transmit; private instruction memory per engine to relieve routing. Full details and exact steps: [handover/REMAINING_WORK.md](handover/REMAINING_WORK.md).
 
 ## Documentation
 
