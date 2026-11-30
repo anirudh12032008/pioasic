@@ -22,7 +22,7 @@ module tt_um_anirudh12032008_pioasic (
 );
   // Number of engines built, 1 to 4. The host interface always has four engine slots; a slot
   // without an engine reads as zero and ignores writes.
-  localparam int NENG = 4;
+  localparam int NENG = pio_isa_pkg::NENG;
 
   // reset: asserted asynchronously, released on a clock edge
   // verilator lint_off SYNCASYNCNET

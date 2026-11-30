@@ -11,7 +11,7 @@ from .spec import SPEC
 
 M32 = 0xFFFFFFFF
 FIFO_DEPTH = 4
-NENG = 4
+NENG = SPEC.engines   # engines built; the host interface always addresses four slots
 ID_BYTE = 0x50
 
 
@@ -87,6 +87,8 @@ class Chip:
         raise KeyError(name)
 
     def status(self, n):
+        if n >= NENG:
+            return 0
         e = self.eng[n]
         return SPEC.reg_pack("STATUS", SPEC.sregs, fault=int(e.fault), exec_stall=int(e.exec_stall),
                              txover=int(e.txover), rxover=int(e.rxover), running=(self.run >> n) & 1,
@@ -131,7 +133,7 @@ class Chip:
                 e.rx.pop(0)
         if "mem" in host:
             self.mem[host["mem"][0]] = host["mem"][1]
-        if "cfg" in host:
+        if "cfg" in host and host["cfg"][0] < NENG:
             n, r, v = host["cfg"]
             name = next(k for k, d in SPEC.regs.items() if d["index"] == r)
             self.eng[n].cfg[name] = SPEC.reg_fields(name, v)
@@ -213,6 +215,8 @@ class Chip:
         return act
 
     def _rx_word(self, n, i):
+        if n >= NENG:
+            return 0
         rx = self.eng[n].rx
         return rx[i] if len(rx) > i else 0
 

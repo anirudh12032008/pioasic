@@ -34,7 +34,7 @@ class Bench:
                 eng = tuple((e.pc, e.x, e.y, e.isr, e.osr, e.t, e.crc, e.icnt, e.ocnt, e.dly, len(e.tx), len(e.rx),
                              int(e.fault), e.run, e.last, ("off", "in", "out").index(e.tap), int(e.chg_wait),
                              e.chg_ref, int(e.exec_stall), int(e.txover), int(e.rxover), e.div_cnt, e.div_frac)
-                            for e in c.eng)
+                            for e in c.eng) + ((0,) * 23,) * (4 - len(c.eng))
                 self.trace.append((self.ui, line, uo, out, oe, c.flags, c.out_r, c.dir_r, c.run, eng))
             self.chip.step(self.ui, line)
             self.cycle += 1

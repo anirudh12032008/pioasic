@@ -10,7 +10,8 @@ NOTE = "GENERATED from spec/isa.toml by tools/gen.py. Do not edit."
 
 
 def sv():
-    out = [f"// {NOTE}", "`default_nettype none", "package pio_isa_pkg;", ""]
+    out = [f"// {NOTE}", "`default_nettype none", "package pio_isa_pkg;", "",
+           f"  localparam int NENG = {SPEC.engines};   // engines built", ""]
     out.append("  // Instruction patterns: a word w is this instruction when (w & MASK) == VALUE.")
     for f in SPEC.forms.values():
         n = f.name.upper()

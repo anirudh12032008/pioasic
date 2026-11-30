@@ -53,10 +53,30 @@ module tb ();
       user_project.g_eng[n].u_engine.exec_stall, user_project.g_eng[n].u_engine.txover, \
       user_project.g_eng[n].u_engine.rxover, user_project.g_eng[n].u_engine.div_cnt, \
       user_project.g_eng[n].u_engine.div_frac}
-  wire [240:0] dbg_eng0 = `ENG_DBG(0);
-  wire [240:0] dbg_eng1 = `ENG_DBG(1);
-  wire [240:0] dbg_eng2 = `ENG_DBG(2);
-  wire [240:0] dbg_eng3 = `ENG_DBG(3);
+  wire [240:0] dbg_eng0;
+  generate if (pio_isa_pkg::NENG > 0) begin : g_dbg0
+    assign dbg_eng0 = `ENG_DBG(0);
+  end else begin : g_nodbg0
+    assign dbg_eng0 = 241'd0;
+  end endgenerate
+  wire [240:0] dbg_eng1;
+  generate if (pio_isa_pkg::NENG > 1) begin : g_dbg1
+    assign dbg_eng1 = `ENG_DBG(1);
+  end else begin : g_nodbg1
+    assign dbg_eng1 = 241'd0;
+  end endgenerate
+  wire [240:0] dbg_eng2;
+  generate if (pio_isa_pkg::NENG > 2) begin : g_dbg2
+    assign dbg_eng2 = `ENG_DBG(2);
+  end else begin : g_nodbg2
+    assign dbg_eng2 = 241'd0;
+  end endgenerate
+  wire [240:0] dbg_eng3;
+  generate if (pio_isa_pkg::NENG > 3) begin : g_dbg3
+    assign dbg_eng3 = `ENG_DBG(3);
+  end else begin : g_nodbg3
+    assign dbg_eng3 = 241'd0;
+  end endgenerate
   wire [43:0]  dbg_top  = {user_project.flags, user_project.out_r, user_project.dir_r, user_project.run};
 `endif
 

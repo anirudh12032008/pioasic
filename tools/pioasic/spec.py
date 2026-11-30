@@ -55,6 +55,7 @@ class Spec:
     def __init__(self, path=SPEC_PATH):
         raw = tomllib.loads(pathlib.Path(path).read_text())
         self.raw = raw
+        self.engines = raw["chip"]["engines"]
         self.enums = raw["enum"]
         self.forms = {f["name"]: Form(f, self.enums) for f in raw["insn"]}
         self.regs = {r["name"]: r for r in raw["reg"]}
