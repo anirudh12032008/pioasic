@@ -370,3 +370,96 @@ def test_usb_ls_rx_tolerates_clock_offset_and_flags_bad_crc():
         assert got[2:7] == data and residue == 0x800D, bit_clocks
     _, got, residue = usb_run(data, corrupt=True)
     assert residue != 0x800D
+
+
+# ---- CAN (written after the RTL freeze, program only) ----
+
+def can_crc15(bits):
+    crc = 0
+    for b in bits:
+        nxt = b ^ (crc >> 14 & 1)
+        crc = (crc << 1) & 0x7FFF
+        if nxt:
+            crc ^= 0x4599
+    return crc
+
+
+def can_frame_levels(ident, data, corrupt_crc=False, stuff_error_at=None):
+    """Line levels (1 = recessive) for one standard CAN frame, followed by an idle bus."""
+    bits = [0] + [ident >> (10 - i) & 1 for i in range(11)] + [0, 0, 0] + [len(data) >> (3 - i) & 1 for i in range(4)]
+    bits += [byte >> (7 - i) & 1 for byte in data for i in range(8)]
+    crc = can_crc15(bits) ^ int(corrupt_crc)
+    unstuffed = bits + [crc >> (14 - i) & 1 for i in range(15)]
+    line, run, last = [], 0, None
+    for b in unstuffed:                     # stuffing covers SOF to the end of the CRC field
+        line.append(b)
+        run = run + 1 if b == last else 1
+        last = b
+        if run == 5:
+            line.append(1 - b)
+            run, last = 1, 1 - b
+    if stuff_error_at is not None:          # a sixth equal bit where the sender should have stuffed
+        line[stuff_error_at] = line[stuff_error_at - 1]
+    return unstuffed, line + [1] * 3 + [1] * 7 + [1] * 6   # CRC delimiter, ACK, ACK delimiter, EOF, gap
+
+
+def can_run(frames, bit_clocks=72.0):
+    """Send frames back to back; returns (bench, list of (bits, crc register)) decoded from the FIFO."""
+    b, _ = setup(0, "can_rx", pins=dict(in_base=0, in_cnt=1),
+                 ctrl=dict(in_right=1, autopush=1, pull_thresh=4), poly=0x4599 << 17)
+    b.ctrl(run=1)
+    b.clk(100)
+    levels = [lv for f in frames for lv in f]
+    start = b.cycle
+
+    def line(bench, uo, ln):
+        i = int((bench.cycle - start) / bit_clocks)
+        bench.ext = 0xFE | (levels[i] if i < len(levels) else 1)
+    b.wire = line
+    words = []
+    while b.cycle - start < (len(levels) + 2) * bit_clocks:
+        if b.status(0)["rx_level"]:
+            words += b.pop(0)
+    while b.status(0)["rx_level"]:
+        words += b.pop(0)
+    return b, words
+
+
+def can_decode(words):
+    """Split the FIFO words into frames: full words, a partial word, then the CRC register."""
+    out, i = [], 0
+    while i < len(words):
+        first = words[i]
+        dlc = sum((first >> (15 + k) & 1) << (3 - k) for k in range(4))
+        n = 19 + 8 * min(dlc, 8) + 15
+        full, part = divmod(n, 32)
+        bits = [w >> k & 1 for w in words[i:i + full] for k in range(32)]
+        if part:
+            bits += [words[i + full] >> (32 - part + k) & 1 for k in range(part)]
+        out.append((bits, words[i + full + (1 if part else 0)]))
+        i += full + (1 if part else 0) + 1
+    return out
+
+
+def test_can_rx_frames_with_stuffing():
+    frames = [(0x000, [0x00, 0xFF, 0xFF]),     # long equal runs: many stuff bits, including after stuff bits
+              (0x7FF, []),                     # DLC 0
+              (0x123, [0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03, 0x04])]
+    sent = [can_frame_levels(i, d) for i, d in frames]
+    b, words = can_run([lv for _, lv in sent])
+    got = can_decode(words)
+    assert [bits for bits, _ in got] == [u for u, _ in sent]
+    assert [crc for _, crc in got] == [0, 0, 0]
+    assert b.gstatus()["flags"] == 4
+
+
+def test_can_rx_clock_tolerance_bad_crc_and_stuff_error():
+    good, line = can_frame_levels(0x2A5, [0x55, 0xAA])
+    for bit_clocks in (70.9, 73.1):                     # +/-1.5 %
+        _, words = can_run([line], bit_clocks)
+        assert can_decode(words) == [(good, 0)], bit_clocks
+    _, words = can_run([can_frame_levels(0x2A5, [0x55, 0xAA], corrupt_crc=True)[1]])
+    assert can_decode(words)[0][1] != 0
+    first_stuff = 5                                     # SOF and four ID zeros make five; the stuff bit is next
+    b, _ = can_run([can_frame_levels(0x000, [0x00], stuff_error_at=first_stuff)[1]])
+    assert b.gstatus()["flags"] & 2

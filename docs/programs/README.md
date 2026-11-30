@@ -12,7 +12,8 @@ These were written by hand against instruction set v0 in [../architecture.md](..
 | PS/2 device to host | [ps2_rx.pasm](ps2_rx.pasm) | 15 | timer, parity, flag |
 | JTAG TAP driver | [jtag.pasm](jtag.pasm) | 6 (2 streaming) | none |
 | Low-speed USB receive | [usb_ls_rx.pasm](usb_ls_rx.pasm) | 28 | timer, run counter, CRC, flag |
-| **All eight together** | | **92** | |
+| CAN receive (classic, 11-bit ID): bit timing, unstuffing, stuff errors, DLC, CRC-15. **Written after the RTL freeze** | [can_rx.pasm](can_rx.pasm) | 53 | timer, CRC, ALU, flags; the OSR shift counter as a run-length counter |
+| **All nine together** | | **145** | |
 
 The instruction memory holds 64. All eight do not fit at once, and they do not need to: the three required protocols together (UART TX and RX, both SPI programs, I2C) take 39, and USB receive with UART TX and RX takes 43.
 
@@ -24,3 +25,9 @@ The instruction memory holds 64. All eight do not fit at once, and they do not n
 4. **PS/2** needed parity, which is why the ALU has a parity operation.
 5. **UART TX** showed that side-set and `out` cannot share a pin when side-set is not optional. I kept side-set simple and the program uses `set`: 6 instructions instead of 4.
 6. **USB** CRC checking does not need a compare block: the engine hands the CRC register to the host, which compares it with the known residue.
+
+## Written after the RTL freeze
+
+`can_rx.pasm` was written on 30 November 2026, after the hardware was tagged `rtl-freeze` in git, and without any change to `src/` (check with `git diff rtl-freeze -- src`). It is the evidence for the competition's main question: the chip learned a protocol it was not designed for.
+
+It also shows a protocol needing something the hardware does not provide directly. CAN counts its stuff bit as the first bit of the next run, which the run counter cannot express. The program instead measures runs as the bits between edges, counting timeouts in the OSR's shift counter, which this program does not otherwise use.
