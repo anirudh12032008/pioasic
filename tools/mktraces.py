@@ -51,6 +51,8 @@ def record(fn):
 if __name__ == "__main__":
     outdir = pathlib.Path(sys.argv[1])
     outdir.mkdir(parents=True, exist_ok=True)
+    for old in outdir.glob("*.bin"):      # stale traces from renamed tests or another engine count
+        old.unlink()
     clocks = 0
     if sys.argv[2] == "directed":
         for module in (test_programs, test_devices, test_corner):
