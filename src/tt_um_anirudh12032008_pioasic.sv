@@ -20,6 +20,8 @@ module tt_um_anirudh12032008_pioasic (
     input  wire       clk,
     input  wire       rst_n
 );
+  // Number of engines built, 1 to 4. The host interface always has four engine slots; a slot
+  // without an engine reads as zero and ignores writes.
   localparam int NENG = 4;
 
   // reset: asserted asynchronously, released on a clock edge
@@ -74,7 +76,7 @@ module tt_um_anirudh12032008_pioasic (
   logic [15:0] po_mask [NENG], po_val [NENG], po_tgl [NENG], pd_mask [NENG], pd_val [NENG],
                ps_mask [NENG], ps_val [NENG];
   logic [7:0]  f_set [NENG], f_clr [NENG], f_tgl [NENG];
-  logic [NENG-1:0] fault, exec_stall, txover, rxover, rx_ne, tx_full;
+  logic [3:0] fault, exec_stall, txover, rxover, rx_ne, tx_full;
 
   for (genvar g = 0; g < NENG; g++) begin : g_eng
     wire sel = (h_eng == 2'(g));
@@ -107,6 +109,18 @@ module tt_um_anirudh12032008_pioasic (
       .pd_mask_o(pd_mask[g]), .pd_val_o(pd_val[g]), .ps_mask_o(ps_mask[g]), .ps_val_o(ps_val[g]),
       .f_set_o(f_set[g]), .f_clr_o(f_clr[g]), .f_tgl_o(f_tgl[g])
     );
+  end
+
+  for (genvar g = NENG; g < 4; g++) begin : g_none
+    assign status[32*g +: 32]   = 32'd0;
+    assign rx_word0[32*g +: 32] = 32'd0;
+    assign rx_word1[32*g +: 32] = 32'd0;
+    assign fault[g]      = 1'b0;
+    assign exec_stall[g] = 1'b0;
+    assign txover[g]     = 1'b0;
+    assign rxover[g]     = 1'b0;
+    assign rx_ne[g]      = 1'b0;
+    assign tx_full[g]    = 1'b0;
   end
 
   always_comb begin
