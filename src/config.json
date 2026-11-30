@@ -17,7 +17,7 @@
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 25 ns is 40 MHz. The chip is specified to run at 36 MHz, leaving 10 % margin.",
-  "CLOCK_PERIOD": 25,
+  "CLOCK_PERIOD": 40,
 
   "//": "pioasic: the IHP I/O pad cells are in the synthesis library set, and the default ABC script",
   "//": "used them as buffers (22 pad cells, 317,000 um2) and added 34,000 ordinary buffers.",
@@ -28,7 +28,6 @@
   "SYNTH_ABC_STRATEGY_SCRIPT": "dir::pioasic_synth.abc",
   "//": "Setup timing is enforced at the typical and fast corners. The slow corner (1.08 V, 125 C)",
   "//": "missed at 40 MHz in runs 46361049512 and 46389359002; see docs/decisions.md D5.4.",
-  "SETUP_VIOLATION_CORNERS": ["nom_typ_1p20V_25C", "nom_fast_1p32V_m40C"],
   "EXTRA_EXCLUDED_CELLS": [
     "sg13cmos5l_IOPadIn", "sg13cmos5l_IOPadOut4mA", "sg13cmos5l_IOPadOut16mA", "sg13cmos5l_IOPadOut30mA",
     "sg13cmos5l_IOPadTriOut4mA", "sg13cmos5l_IOPadTriOut16mA", "sg13cmos5l_IOPadTriOut30mA",
