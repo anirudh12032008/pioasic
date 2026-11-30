@@ -112,3 +112,15 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 **Chosen:** `SYNTH_STRATEGY: "AREA 0"` and the fifteen `sg13cmos5l_IOPad*` cells in `EXTRA_EXCLUDED_CELLS`.
 **Why:** The first hardening run failed in placement at 81 % utilisation. The flow puts the I/O pad library beside the standard cells for synthesis, and its default ABC script used 22 pad cells (14,400 um2 each) as buffers and added 34,000 ordinary buffers: 1,207,000 um2 in all. Reproduced locally: the same script with only standard cells gives 516,000, and AREA 0 gives 503,000 with one buffer.
 **Rejected:** Cutting to 3 engines first. The area was a synthesis artefact, not the design, so cutting would have thrown away capability to hide a tool problem.
+
+## D5.2 — The clock target is 40 MHz, not 60 MHz (30 Nov 2026)
+
+**Chosen:** 40 MHz. At 60 MHz the worst path was 10.8 ns late after clock-tree synthesis and two hours of repair left 287 failing endpoints. At 40 MHz the flow closes with a small repair.
+**Rejected:** Keeping 60 MHz with a fetch register (decision D3.5). It may come back, but only after the design routes; routing is the harder problem. The rules set no clock target.
+**Cost:** 10 Mbit Ethernet is out. Low-speed USB needs an exact multiple of 1.5 MHz, so the board clock should be 36 or 42 MHz and the timer constants in the USB program change with it.
+
+## D5.3 — Four engines do not route in 8x4 tiles (30 Nov 2026)
+
+**Found:** Only Metal2, Metal3 and Metal4 carry signals, and Metal3 is the only horizontal layer. Four engines need about 5.4 m of wire and fill Metal3 to 92-97 %; detailed routing never got below 56,000 violations. Three engines reach 66 %, two reach 46 %.
+**What this corrects:** The Phase 1 budget counted cell area (41 % utilisation, comfortably inside the margin) and assumed wiring would follow. On this process, wiring is the limit, not cells.
+**Open:** two engines route (9 violations left and falling when the time cap hit). Three engines are not yet shown to route. The choice waits for runs on faster runners.
