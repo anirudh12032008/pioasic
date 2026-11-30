@@ -2,7 +2,7 @@
 `default_nettype none
 package pio_isa_pkg;
 
-  localparam int NENG = 4;   // engines built
+  localparam int NENG = 1;   // engines built
 
   // Instruction patterns: a word w is this instruction when (w & MASK) == VALUE.
   localparam logic [15:0] JMP_MASK = 16'hc000, JMP_VALUE = 16'h0000;  // 00ccssssccaaaaaa
