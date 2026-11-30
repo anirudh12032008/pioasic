@@ -21,5 +21,5 @@ Synthesis area is the flow's own figure. "Metal3" is the share of the only horiz
 | 46344339281 | 3 | 40 MHz | 65 % | 395,000 | 33 % | 66 % | 55,848 after the first pass | Stopped at the 150-minute cap during the first routing pass |
 | 46344342466 | 2 | 40 MHz | 65 % | 292,200 | 24 % | 46 % | **9**, falling | Stopped at the 150-minute cap in the 16th clean-up pass |
 | 46361045754 | 3 | 40 MHz | 65 % | about 395,000 | 33 % | 66 % | not reported | 6-hour limit, still in detailed routing (public 4-core runner) |
-| 46361049512 | 2 | 40 MHz | 65 % | about 292,000 | 24 % | 46 % | **0** | **Routed. DRC, LVS and overlap checks clean.** Failed only on setup timing at the slow corner (1.08 V, 125 C); typical and fast corners pass; no hold violations. 4 hours |
-| 46389359002 | 1 | 40 MHz | 65 % | about 190,000 | about 15 % | not recorded | **0** | Same as above: routed and clean, slow-corner setup only. 1.6 hours |
+| 46361049512 | 2 | 40 MHz | 65 % | 292,200 | 24 % | 46 % | **0** | **Routed. DRC, LVS and overlap checks clean.** Failed only on setup timing at the slow corner (1.08 V, 125 C); typical and fast corners pass; no hold violations. 4 hours |
+| 46389359002 | 1 | 40 MHz | 65 % | 189,400 | 16 % | 22 % | **0** | Same as above: routed and clean, slow-corner setup only. 1.6 hours |
