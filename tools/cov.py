@@ -11,6 +11,7 @@ import test_corner  # noqa: E402
 import test_devices  # noqa: E402
 import test_programs  # noqa: E402
 from pioasic.coverage import Coverage  # noqa: E402
+from pioasic.model import NENG  # noqa: E402
 from pioasic.model import Chip  # noqa: E402
 
 
@@ -32,7 +33,8 @@ def measure(run):
 def directed():
     for module in (test_programs, test_devices, test_corner):
         for name, fn in inspect.getmembers(module, inspect.isfunction):
-            if name.startswith("test_") and fn.__module__ == module.__name__:
+            if name.startswith("test_") and fn.__module__ == module.__name__ \
+                    and getattr(fn, "needs_engines", 1) <= NENG:
                 fn()
 
 

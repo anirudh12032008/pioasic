@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "host"))
 
 from devices import UartMonitor  # noqa: E402
+from needs import needs_engines  # noqa: E402
 from pioasic.asm import assemble  # noqa: E402
 from pioasic.bench import Bench  # noqa: E402
 from pioasic_host import Pioasic  # noqa: E402
@@ -36,6 +37,7 @@ def test_host_library_sends_uart_text():
     assert chip.gstatus()["run"] == 1 and chip.status(0)["fault"] == 0
 
 
+@needs_engines(2)
 def test_host_library_echo_and_reset():
     b, chip = chip_on_bench()
     chip.reset()

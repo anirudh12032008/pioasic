@@ -5,6 +5,7 @@ protocol checkers that share no code with the model come in Phase 4.
 """
 import pathlib
 
+from needs import needs_engines
 from pioasic.asm import assemble_file
 from pioasic.bench import Bench
 
@@ -64,6 +65,7 @@ def test_uart_tx():
     assert uart_decode(trace, 16) == [0xA5, 0x00, 0xFF, 0x3C]
 
 
+@needs_engines(2)
 def test_uart_loopback():
     b = Bench()
     tx, rx = assemble_file(PROGS / "uart_tx.pasm")[0], None

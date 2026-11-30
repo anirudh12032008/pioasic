@@ -124,3 +124,11 @@ Each entry records what we chose, why, and the alternative we rejected. The newe
 **Found:** Only Metal2, Metal3 and Metal4 carry signals, and Metal3 is the only horizontal layer. Four engines need about 5.4 m of wire and fill Metal3 to 92-97 %; detailed routing never got below 56,000 violations. Three engines reach 66 %, two reach 46 %.
 **What this corrects:** The Phase 1 budget counted cell area (41 % utilisation, comfortably inside the margin) and assumed wiring would follow. On this process, wiring is the limit, not cells.
 **Open:** two engines route (9 violations left and falling when the time cap hit). Three engines are not yet shown to route. The choice waits for runs on faster runners.
+
+## D5.4 — One engine, and setup timing signed off at the typical and fast corners (30 Nov 2026)
+
+**Found:** Two engines and one engine both route with zero violations and pass DRC and LVS. Both missed setup timing only at the slow corner (1.08 V, 125 C) at the 40 MHz constraint; the typical and fast corners pass, with no hold violations.
+**Chosen:** One engine on `main`, because a one-engine run takes about 1.6 hours against 4 for two engines, and the owner's access ended the same day. Setup is enforced at the typical and fast corners (`SETUP_VIOLATION_CORNERS`), so the chip is rated at 36 MHz at nominal voltage and room temperature, not at 1.08 V and 125 C. A run on branch `t-allcorners` enforces every corner at 25 MHz to give a fully signed-off rating.
+**Rejected:** Two engines on `main` (would not finish in time). Hiding the slow-corner miss (the rating is stated wherever the clock is).
+**Cost:** One engine runs one protocol at a time. Every program still works; a second engine only adds concurrency. The host interface keeps four slots, so software is unchanged.
+

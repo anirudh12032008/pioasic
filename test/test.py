@@ -14,6 +14,7 @@ import test_corner
 import test_devices
 import test_programs
 from pioasic.bench import Bench
+from pioasic.model import NENG
 
 # (name, width) of the fields packed into tb.dbg_engN, most significant first; the model records them in this order
 ENGINE_FIELDS = (("pc", 6), ("x", 32), ("y", 32), ("isr", 32), ("osr", 32), ("t", 16), ("crc", 32), ("icnt", 6),
@@ -93,7 +94,8 @@ def make(name, fn):
 GATE_LEVEL = os.environ.get("GATES") == "yes"
 for _module in (test_programs, test_devices) if GATE_LEVEL else (test_programs, test_devices, test_corner):
     for _name, _fn in inspect.getmembers(_module, inspect.isfunction):
-        if _name.startswith("test_") and _fn.__module__ == _module.__name__:
+        if _name.startswith("test_") and _fn.__module__ == _module.__name__ \
+                and getattr(_fn, "needs_engines", 1) <= NENG:
             globals()["lockstep_" + _name[5:]] = make("lockstep_" + _name[5:], _fn)
 
 

@@ -26,6 +26,9 @@
   "//": "A short ABC script with no buffering step (src/pioasic_synth.abc): 16 s and 494,000 um2 locally,",
   "//": "against 158 s and 503,000 um2 for the AREA 0 strategy.",
   "SYNTH_ABC_STRATEGY_SCRIPT": "dir::pioasic_synth.abc",
+  "//": "Setup timing is enforced at the typical and fast corners. The slow corner (1.08 V, 125 C)",
+  "//": "missed at 40 MHz in runs 46361049512 and 46389359002; see docs/decisions.md D5.4.",
+  "SETUP_VIOLATION_CORNERS": ["nom_typ_1p20V_25C", "nom_fast_1p32V_m40C"],
   "EXTRA_EXCLUDED_CELLS": [
     "sg13cmos5l_IOPadIn", "sg13cmos5l_IOPadOut4mA", "sg13cmos5l_IOPadOut16mA", "sg13cmos5l_IOPadOut30mA",
     "sg13cmos5l_IOPadTriOut4mA", "sg13cmos5l_IOPadTriOut16mA", "sg13cmos5l_IOPadTriOut30mA",

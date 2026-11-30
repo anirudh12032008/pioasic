@@ -10,7 +10,7 @@
 version = 0
 
 [chip]
-engines = 4     # engines built, 1 to 4. The host interface always has four engine slots.
+engines = 1     # engines built, 1 to 4. The host interface always has four engine slots.
 
 [enum.cond]      # jmp conditions
 always = 0

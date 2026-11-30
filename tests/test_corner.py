@@ -1,6 +1,7 @@
 """Directed corner cases that random programs rarely reach. Each is also a lockstep scenario."""
 from pioasic.asm import assemble
 from pioasic.bench import Bench
+from needs import needs_engines
 from pioasic.model import NENG
 
 LAST = NENG - 1       # the highest engine that exists
@@ -62,6 +63,7 @@ def test_rx_fifo_push_and_pop_in_the_same_clock_keeps_order():
         assert len(got) >= 10 and signed == sorted(signed, reverse=True) and len(set(got)) == len(got), (offset, got)
 
 
+@needs_engines(2)
 def test_highest_engine_wins_a_pin_conflict():
     b = bench_with(".program low\nset pins, 0\n.program high\nset pins, 1\n", engines=(0, LAST),
                    pins=dict(set_base=12, set_cnt=1))

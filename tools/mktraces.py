@@ -17,6 +17,7 @@ import test_corner  # noqa: E402
 import test_devices  # noqa: E402
 import test_programs  # noqa: E402
 from pioasic.bench import Bench  # noqa: E402
+from pioasic.model import NENG  # noqa: E402
 
 # widths of the fields in vtop.dbg_engN, most significant first (the model records them in this order)
 ENGINE_WIDTHS = (6, 32, 32, 32, 32, 16, 32, 6, 6, 4, 3, 3, 1, 3, 1, 2, 1, 1, 1, 1, 1, 17, 8)
@@ -57,7 +58,8 @@ if __name__ == "__main__":
     if sys.argv[2] == "directed":
         for module in (test_programs, test_devices, test_corner):
             for name, fn in inspect.getmembers(module, inspect.isfunction):
-                if name.startswith("test_") and fn.__module__ == module.__name__:
+                if name.startswith("test_") and fn.__module__ == module.__name__ \
+                    and getattr(fn, "needs_engines", 1) <= NENG:
                     for k, trace in enumerate(record(fn)):
                         write(outdir / f"{name[5:]}.{k}.bin", trace)
                         clocks += len(trace)
