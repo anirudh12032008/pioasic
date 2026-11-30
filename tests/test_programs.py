@@ -463,3 +463,91 @@ def test_can_rx_clock_tolerance_bad_crc_and_stuff_error():
     first_stuff = 5                                     # SOF and four ID zeros make five; the stuff bit is next
     b, _ = can_run([can_frame_levels(0x000, [0x00], stuff_error_at=first_stuff)[1]])
     assert b.gstatus()["flags"] & 2
+
+
+# ---- USB low-speed transmit (written after the RTL freeze, program only) ----
+
+def usb_tx_send(pid, data):
+    """Send one packet from engine 0; return per-clock (D+, D-, driven) for the whole run."""
+    b, _ = setup(0, "usb_ls_tx", pins=dict(set_base=0, set_cnt=2),
+                 clkdiv=dict(run_len=6, crc_ones=1),
+                 ctrl=dict(out_right=1, autopull=1), poly=0x8005 << 16)
+    b.ctrl(run=1)
+    trace = []
+    b.wire = lambda bench, uo, line: trace.append((line & 1, line >> 1 & 1, bench.chip.pad_oe & 3))
+    payload = bytes(data)
+    words = [int.from_bytes(payload[i:i + 4].ljust(4, b"\0"), "little") for i in range(0, len(payload), 4)]
+    b.push(0, 0x80 | pid << 8, 8 * len(data) - 1, *words)
+    b.xfer([0xA0, 0x00, 0x01])               # FLAGS: set flag 0, the "go" signal
+    b.clk(24 * (8 * (len(data) + 4) + 20) + 400)
+    return b, trace
+
+
+def usb_tx_decode(trace):
+    """Independent decoder: NRZI, unstuffing and EOP from the sampled line only."""
+    driven = [i for i, (_, _, oe) in enumerate(trace) if oe == 3]
+    assert driven, "the bus was never driven"
+    start, end = driven[0], driven[-1]
+    states = [(dp, dm) for dp, dm, _ in trace]
+    first_k = next(i for i in range(start, end) if states[i] == (1, 0))
+    changes = [i for i in range(first_k + 1, end) if states[i] != states[i - 1]]
+    assert all((c - first_k) % 24 == 0 for c in changes), "a line change is off the 24-clock bit grid"
+    bits, prev, i = [], (0, 1), first_k + 12
+    while states[i] != (0, 0):
+        bits.append(int(states[i] == prev))
+        prev = states[i]
+        i += 24
+    se0 = sum(1 for k in range(i - 12, i + 60) if states[k] == (0, 0))
+    out, ones = [], 0
+    for bit in bits:
+        if ones == 6:
+            assert bit == 0, "a stuffed bit must be 0"
+            ones = 0
+            continue
+        out.append(bit)
+        ones = ones + 1 if bit else 0
+    assert len(out) % 8 == 0
+    return bytes(sum(out[j + k] << k for k in range(8)) for j in range(0, len(out), 8)), se0, trace[end + 1][2]
+
+
+def test_usb_ls_tx_packet():
+    for data in ([0x01, 0x02, 0x03], [0xFF, 0xFF, 0x00, 0x7E, 0xFF, 0xFF, 0xFF, 0x80], [0x3F]):
+        _, trace = usb_tx_send(0x4B, data)                # DATA1
+        got, se0, oe_after = usb_tx_decode(trace)
+        crc = usb_crc16(data)
+        assert got == bytes([0x80, 0x4B] + data + [crc & 0xFF, crc >> 8]), (data, got)
+        assert 46 <= se0 <= 50, se0                       # SE0 for two bit times
+        assert oe_after == 0                              # bus released after EOP
+
+
+def test_usb_ls_tx_into_rx_loopback():
+    """The transmitter's recorded output, played into the receiver program. The two programs together
+    are 77 instructions, more than the 64-word memory, so they run one after the other."""
+    data = [0xC0, 0xFF, 0xEE, 0x12, 0xFF, 0xFF]
+    _, trace = usb_tx_send(0x4B, data)
+    levels = [(dp, dm) if oe == 3 else (0, 1) for dp, dm, oe in trace]   # undriven: the pull-up gives J
+    b, _ = setup(0, "usb_ls_rx", pins=dict(in_base=0, in_cnt=2),
+                 clkdiv=dict(run_len=6, crc_ones=1), ctrl=dict(in_right=1, autopush=1), poly=0x8005 << 16)
+    b.ext = 0xFE
+    b.ctrl(run=1)
+    b.clk(50)
+    start = b.cycle
+
+    def line(bench, uo, ln):
+        i = bench.cycle - start
+        dp, dm = levels[i] if i < len(levels) else (0, 1)
+        bench.ext = 0xFC | dm << 1 | dp
+    b.wire = line
+    got = []
+    while b.cycle - start < len(levels) + 200:
+        if b.status(0)["rx_level"]:
+            got += b.pop(0)
+    while b.status(0)["rx_level"]:
+        got += b.pop(0)
+    nbits = (15 - got[-1]) & 0xFFFFFFFF
+    stream = b"".join(w.to_bytes(4, "little") for w in got[:-3])
+    if nbits % 32:
+        stream += (got[-3] >> (32 - nbits % 32)).to_bytes(4, "little")[:nbits % 32 // 8]
+    crc = usb_crc16(data)
+    assert list(stream) == [0x80, 0x4B] + data + [crc & 0xFF, crc >> 8]
+    assert got[-2] >> 16 == 0x800D                       # the receiver's CRC check passes

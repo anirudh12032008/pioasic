@@ -22,7 +22,7 @@ Each scenario runs once on the model, which records its inputs, its pads and its
 
 | Scenario set | Clocks compared | Result |
 |---|---|---|
-| Directed: 12 program scenarios, 6 device scenarios, 7 corner cases (60 traces) | 893,750 | all equal |
+| Directed: program, device and corner scenarios, including CAN receive and USB transmit (70 traces) | 1,046,344 | all equal |
 | Random programs, seeds 0 to 199 (`make replay N=200`) | 4,061,734 | all equal |
 | Random programs, seeds 1000 to 3999 (`make campaign FIRST=1000 N=3000`, log in `results/random.log`) | 62,780,789 | all equal |
 | cocotb on Icarus (`make lockstep`): 24 directed scenarios and 3 random seeds | about 942,000 | 25 of 25 tests pass |
@@ -123,6 +123,8 @@ The engine proof was checked for vacuity: with `&& !fault` removed from the run 
 | 10 | Host interface (design finding, not a coding bug) | Reads fail at SCK = clk/4: the reply bit reaches the pad 4 clocks after the SCK edge that asks for it, which is exactly one SCK period. Writes are fine. | Reasoning about the bench's sample point when adding faster host rates to the random scenarios. The limit is now documented (reads at clk/6 or slower, clk/8 recommended). |
 | 11 | WS2812 program | 0-bit high time was 250 ns and low time 1000 ns, each on the edge of its datasheet window | The WS2812 stand-in's window check. Proportions changed from 2/5/3 to 3/4/3 ticks. |
 | 12 | Host test | A UART receiver attached before setup sees the TX pad low from reset as a break | Host library test. Documented: set the idle level before enabling the receiver. |
+| 14 | USB transmit program | Reading the data-bit count with `out x, 32` fed that word's lowest bit into the run counter, so the first stuffed bit came one bit early | The independent decoder in the test compared the line against a reference bit stream and found the first difference at bit 21 |
+| 15 | CAN test | The stuff-error test corrupted the wrong bit (index 6 instead of 5) | The test failed while the frame tests passed; the frame layout showed the off-by-one |
 
 No RTL-versus-model difference has been found by lockstep, in 4.96 million clocks. The RTL was written from the model after the model's bugs were fixed, which is the likely reason. Mutation testing (`results/mutation.md`) is the evidence that the comparison would notice a difference if there were one.
 | 13 | Verification gap | The run counter, divider and several engine bits were not in the compared state, so a run-counter bug could hide | Mutation testing: a surviving mutant. They are compared now. |

@@ -13,7 +13,8 @@ These were written by hand against instruction set v0 in [../architecture.md](..
 | JTAG TAP driver | [jtag.pasm](jtag.pasm) | 6 (2 streaming) | none |
 | Low-speed USB receive | [usb_ls_rx.pasm](usb_ls_rx.pasm) | 28 | timer, run counter, CRC, flag |
 | CAN receive (classic, 11-bit ID): bit timing, unstuffing, stuff errors, DLC, CRC-15. **Written after the RTL freeze** | [can_rx.pasm](can_rx.pasm) | 53 | timer, CRC, ALU, flags; the OSR shift counter as a run-length counter |
-| **All nine together** | | **145** | |
+| Low-speed USB transmit: NRZI, bit stuffing, CRC16, EOP. **Written after the RTL freeze** | [usb_ls_tx.pasm](usb_ls_tx.pasm) | 50 | CRC, run counter, flags |
+| **All ten together** | | **195** | |
 
 The instruction memory holds 64. All eight do not fit at once, and they do not need to: the three required protocols together (UART TX and RX, both SPI programs, I2C) take 39, and USB receive with UART TX and RX takes 43.
 
@@ -28,6 +29,8 @@ The instruction memory holds 64. All eight do not fit at once, and they do not n
 
 ## Written after the RTL freeze
 
-`can_rx.pasm` was written on 30 November 2026, after the hardware was tagged `rtl-freeze` in git, and without any change to `src/` (check with `git diff rtl-freeze -- src`). It is the evidence for the competition's main question: the chip learned a protocol it was not designed for.
+`can_rx.pasm` and `usb_ls_tx.pasm` were written on 30 November 2026, after the hardware was tagged `rtl-freeze` in git, and without any change to `src/` (check with `git diff rtl-freeze -- src`). They are the evidence for the competition's main question: the chip learned protocols it was not designed for.
+
+USB transmit and receive together are 78 instructions, more than the 64-word memory, so a USB device would reload between sending and receiving. Its test checks the transmitter with an independent decoder and by playing its recorded output into the receiver program.
 
 It also shows a protocol needing something the hardware does not provide directly. CAN counts its stuff bit as the first bit of the next run, which the run counter cannot express. The program instead measures runs as the bits between edges, counting timeouts in the OSR's shift counter, which this program does not otherwise use.
