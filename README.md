@@ -6,7 +6,7 @@
 
 An entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/), designed for [Tiny Tapeout](https://tinytapeout.com) on the IHP 130 nm CMOS5L process.
 
-> **Status: about 75 % complete.** Everything below that says "works" was shown in **simulation**. No version of the chip layout has passed Tiny Tapeout's precheck yet, which the competition requires, and nothing has run on real hardware. See [Current status](#current-status-and-known-limitations).
+> **Status: about 85 % complete.** Results marked "works" are from **simulation**. The final one-engine layout was still hardening on GitHub when work stopped (run 46412247027 on `main`; check the `gds` badge above). One- and two-engine builds already routed with zero violations and passed DRC and LVS. Nothing has run on real hardware. See [Current status](#current-status-and-known-limitations).
 
 ---
 
@@ -195,12 +195,12 @@ The settings that matter:
 - Timing closes at 40 MHz in the hardening flow
 
 **Not done or not working:**
-- **No layout has passed precheck.** Four engines do not fit the available wiring in 8x4 tiles. Smaller versions (2 and 3 engines) are being hardened; see `results/README.md`.
-- The clock was lowered from the planned 60 MHz to 36 MHz, which rules out 10 Mbit Ethernet.
+- **Layout:** this build has **one engine** (`engines = 1` in `spec/isa.toml`), because four engines do not fit the available wiring in 8x4 tiles. One engine runs every program, one protocol at a time. Its final hardening run was in progress at handover; earlier one- and two-engine runs routed cleanly and passed DRC and LVS (`results/README.md`).
+- **Clock:** rated 36 MHz at the typical and fast corners. The slow corner (1.08 V, 125 °C) does not meet 40 MHz; a 25 MHz all-corner build was running on branch `t-allcorners`. 10 Mbit Ethernet is not possible at these speeds.
 - Host SPI reads need SCK at most clk/6 (writes work up to clk/4). Recommended: clk/8 (4.5 MHz).
 - The TX pin is low from reset until a program sets it high, which a UART receiver sees as a break.
 - Ethernet, SWD and CAN transmit are not written. USB transmit and receive together (78 instructions) do not fit the 64-word memory at the same time.
-- Nothing has run on an FPGA or real silicon.
+- Nothing has run on an FPGA or real silicon. The demo-board script is untested.
 
 ## Roadmap
 

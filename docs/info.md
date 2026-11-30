@@ -1,6 +1,6 @@
 ## How it works
 
-pioasic is a programmable protocol engine. Four small engines share a 64-instruction memory. Each
+pioasic is a programmable protocol engine. This build has one engine (the design supports up to four) with a 64-instruction memory. Each
 engine runs a short program in which every instruction takes an exact number of clocks, so a
 program is a waveform. UART, SPI, I2C, WS2812, PS/2, JTAG and low-speed USB receive are each
 4 to 28 instructions. Each engine has two scratch registers, input and output shift registers

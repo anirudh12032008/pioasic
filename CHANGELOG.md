@@ -4,6 +4,11 @@ All dates are 2026. The project was built in one long working session from 28 No
 
 ## Final session (30 November)
 
+- `rtl-freeze` tagged. CAN receive (53 instructions) and USB low-speed transmit (50) written afterwards as programs only.
+- 100,000 random programs on GitHub Actions: 2.09 billion clocks, no mismatch.
+- One- and two-engine builds routed with zero violations and passed DRC and LVS. `main` now builds one engine, with setup timing enforced at the typical and fast corners.
+- Demo script uses the demo board's GPIO map from Tiny Tapeout's SDK.
+
 - Engine count is a single setting in `spec/isa.toml`; RTL, model, bench and tests follow it. Verified at 4, 3 and 2 engines.
 - Operating clock set to 36 MHz, constrained at 40 MHz. The USB receiver derives its timer constants from one `BIT` value and runs at 24 clocks per bit. UART, WS2812 and host-library dividers updated.
 - Trace tool clears stale traces before writing (stale files had caused two false mismatches).

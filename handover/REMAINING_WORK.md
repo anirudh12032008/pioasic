@@ -4,44 +4,25 @@ Everything not finished, in priority order. Each item says what it is, why it wa
 
 ---
 
-## 1. Get a passing GDS, precheck and gate-level test on `main`
+## 1. Confirm the final hardening run on `main`
 
-**What:** the one mandatory competition deliverable that does not exist yet.
+**What:** the passing GDS and precheck the competition requires.
 
-**Why not done:** four engines do not route in 8x4 tiles (see `results/README.md`). Experiments with 3 and 2 engines were running on the `e-3eng` and `e-2eng` branches at the end of the session. See the status line in `ONE_PAGE_SUMMARY.md` for how they ended.
+**State at handover:** `main` builds **one engine**, constrained at 40 MHz, with setup timing enforced at the typical and fast corners (decision D5.4). Its `gds` workflow (run 46412247027) started at 11:45 UTC on 30 November and was expected to take about 2 hours. Earlier one- and two-engine runs with the same flow routed with zero violations and passed DRC and LVS, failing only slow-corner setup timing, which this configuration no longer enforces. A 25 MHz build enforcing every corner ran in parallel on branch `t-allcorners` (run 46412252064).
 
 **Steps:**
 
-1. Open https://github.com/anirudh12032008/pioasic/actions and look at the latest `gds` runs on the `e-3eng` and `e-2eng` branches.
-2. Pick the largest engine count whose `gds` job finished with green ticks (or, if neither finished, the one with fewer routing violations at the end of its log: search the log for `Number of violations`).
-3. On `main`, set that count in `spec/isa.toml`:
-   ```toml
-   [chip]
-   engines = 3
-   ```
-4. Regenerate and check, which should report all tests passing and `0 failed`:
-   ```bash
-   make gen
-   ```
-   ```bash
-   make test
-   ```
-   ```bash
-   make replay
-   ```
-5. Commit and push. This starts the `gds` workflow:
-   ```bash
-   git commit -am "Build 3 engines" && git push
-   ```
-6. Wait for it (one to five hours). All four jobs (`gds`, `precheck`, `gl_test`, `viewer`) should be green. If `gl_test` fails, open its log and compare the first mismatching clock against the RTL run (`make lockstep`).
-7. If routing still fails at 3 engines, use 2. If 2 still leaves a few violations, lower `PL_TARGET_DENSITY_PCT` in `src/config.json` from 65 to 55 and push again.
-8. Record the run in the table in `results/README.md`, and update the status in `README.md` and `handover/ONE_PAGE_SUMMARY.md`.
-9. Delete the experiment branches once `main` passes:
-   ```bash
-   git push origin --delete synth-fast synth-vis v-30mhz v-40mhz e-3eng e-2eng
-   ```
+1. Open https://github.com/anirudh12032008/pioasic/actions/runs/46412247027.
+2. **All four jobs green** (`gds`, `precheck`, `gl_test`, `viewer`): the requirement is met. Add a row to `results/README.md` and change the status in `README.md` and `handover/ONE_PAGE_SUMMARY.md` to say the layout passes.
+3. **`gds` failed:** open its log and search for `ERROR`.
+   - "Setup violations" at a corner: the flow still enforces it. Raise `CLOCK_PERIOD` in `src/config.json` (for example to 30) and push.
+   - Routing violations: lower `PL_TARGET_DENSITY_PCT` from 65 to 55 and push.
+   - If `t-allcorners` passed, merge it instead: `git merge t-allcorners` then `git push`. The chip is then rated at 25 MHz at every corner; USB is not possible at 25 MHz.
+4. **`gl_test` failed:** open its log and find the first mismatching clock. Run `make lockstep` locally to compare.
+5. Each push starts a new run of about 2 hours. Add `[skip ci]` to commit messages that change only documents.
+6. Once `main` passes, delete the experiment branches: `git push origin --delete synth-fast synth-vis v-30mhz v-40mhz e-3eng e-2eng e-1eng t-allcorners`.
 
-**Expected result:** a green `gds` workflow on `main`, and a layout image on the repo's GitHub Pages viewer.
+**Expected result:** a green `gds` workflow on `main`, and a layout image on the repository's GitHub Pages viewer.
 
 ## 2. Fill in your own review table in `docs/ai-usage.md`
 
@@ -59,9 +40,9 @@ Everything not finished, in priority order. Each item says what it is, why it wa
 
 **Steps:** watch https://blog.janestreet.com/protocol-emulator-asic-competition/ for the form. The deadline is 18 January 2027; its timezone is not stated, so submit by 17 January. The rules ask for a link to the public repository with RTL, tests and a passing GDS and precheck (item 1). Consider also emailing the questions in `docs/rules.md` section 6.
 
-## 4. Reach 100,000 random programs
+## 4. (Done) 100,000 random programs
 
-**What:** the planned random lockstep campaign. 3,200 programs have run; the plan was 100,000.
+**Done on 30 November:** 100,000 programs, 2.09 billion clocks, no mismatch (`results/campaign.md`). To run more: Actions, then `nightly-random`, then "Run workflow".
 
 **Why not done:** about 14 core-hours on a laptop, over the session's resource limit.
 
@@ -92,25 +73,25 @@ Everything not finished, in priority order. Each item says what it is, why it wa
 
 **Steps:** in the passing `gds` run, download the `tt_submission` artifact. Its `stats/` and reports folders hold timing and area. Add the worst setup slack, utilisation and cell count to `results/README.md` and a paragraph to `docs/verification.md`.
 
-## 7. Write a protocol after RTL freeze
+## 7. (Done) Write a protocol after RTL freeze
 
-**What:** one new protocol written only as a program after the RTL is frozen, with the date visible in git history. This is the clearest proof of flexibility.
+**Done on 30 November:** `rtl-freeze` was tagged, then `can_rx.pasm` and `usb_ls_tx.pasm` were written with no change to `src/`. Ideas for more: CAN transmit, SWD.
 
 **Why not done:** time. The RTL has not been declared frozen.
 
 **Steps:** once item 1 passes, tag the freeze (`git tag rtl-freeze && git push --tags`). Then write `docs/programs/can_rx.pasm` (CAN: use the run counter in "equal bits" mode, `run_eq = 1`, `run_len = 5`, for bit unstuffing, and the CRC register with polynomial `0x4599` shifted left to bit 31). Add a test in `tests/test_programs.py` modelled on the USB one, run `make gen`, `make test` and `make replay`, and commit without touching `src/`.
 
-## 8. USB transmit
+## 8. (Done) USB transmit
 
-**What:** the other half of low-speed USB.
+**Done on 30 November:** `usb_ls_tx.pasm`, 50 instructions.
 
 **Why not done:** about 43 instructions, which does not fit beside the 28-instruction receiver in 64 words; it needs its own design pass.
 
 **Steps:** write `docs/programs/usb_ls_tx.pasm` using `set tgl` to drive D+ and D- in opposite phase for NRZI, and the run counter on `crc out` to insert stuffed bits. Test against a receiver stand-in.
 
-## 9. Check the demo board pin map and test on hardware
+## 9. Test on hardware
 
-**What:** `host/demo_uart.py` takes the RP2350's SPI pin numbers as arguments; they have not been checked against the demo board, and nothing has run on hardware.
+**What:** `host/demo_uart.py` now uses the demo board's GPIO map from Tiny Tapeout's SDK, but nothing has run on hardware.
 
 **Why not done:** no board was available.
 
