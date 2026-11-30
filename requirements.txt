@@ -1,3 +1,5 @@
-hypothesis
-pytest
+# Python packages for `make test`, `make replay` and friends (installed by `make .venv`).
+# The Tiny Tapeout CI test workflow installs test/requirements.txt instead.
 cocotb==2.0.1
+hypothesis==6.170.23
+pytest==9.2.0

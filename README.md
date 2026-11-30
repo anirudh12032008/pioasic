@@ -1,76 +1,227 @@
-# pioasic: a programmable protocol engine
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
-An entry for the Jane Street protocol emulator ASIC competition, targeting Tiny Tapeout on IHP SG13CMOS5L at 8x4 tiles.
+# pioasic
 
-**Status (29 Nov 2026):** RTL written and matching its reference model clock for clock in simulation. **Not yet hardened**: no GDS, no precheck, no gate-level run. Every result below is labelled with how it was obtained.
+**A small chip that can be reprogrammed to speak new wire protocols after it is manufactured.**
 
-## What it is
+An entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/), designed for [Tiny Tapeout](https://tinytapeout.com) on the IHP 130 nm CMOS5L process.
 
-Four small engines share a 64-instruction memory. Each engine runs a short program whose every instruction takes an exact, known number of clocks, so a program *is* a waveform: UART, SPI, I2C, WS2812, PS/2, JTAG and low-speed USB receive are each 4 to 28 instructions. A host (the demo board's RP2350) loads programs and exchanges data over SPI.
+> **Status: about 75 % complete.** Everything below that says "works" was shown in **simulation**. No version of the chip layout has passed Tiny Tapeout's precheck yet, which the competition requires, and nothing has run on real hardware. See [Current status](#current-status-and-known-limitations).
 
-## The one idea
+---
 
-Protocols differ in framing but share a small set of needs: shift bits at exact times, wait for a pin, give up after a while, count runs of equal bits, and check a CRC. So instead of protocol blocks there are four generic pieces in every engine:
+## Overview
 
-- **`waitt`**: wait for a pin event *or* for the engine's timer. An edge re-arms the timer; a timeout is information. That one instruction is USB's clock recovery and NRZI decoder, PS/2's watchdog, and a timeout for anything else.
-- **A run counter**: "n equal bits in a row" is bit stuffing in USB, HDLC and CAN.
-- **A CRC register** with a programmable polynomial, fed by whatever the program shifts.
-- **A small ALU** with parity, so checks happen in the engine and not in the host.
+Electronic parts talk over wires using protocols such as UART, SPI, I2C and USB. A normal chip has one fixed circuit per protocol. pioasic instead has small programmable **engines**: a host loads a short program, and the engine produces and reads the waveform that program describes.
 
-A new protocol is a new program. Nothing in the hardware knows what USB is.
+Every instruction takes an exact number of clock ticks, so a program *is* a waveform. A UART transmitter is 6 instructions; a low-speed USB receiver is 28.
 
-## Protocols
+**The one idea:** there is no UART block, USB block or I2C block anywhere in the chip. Each engine has four general tools, and protocols are built from them in software:
 
-Instruction counts are exact (`make asm`). Speeds are design estimates from the clock budget at 60 MHz, not measurements.
+| Tool | What it enables |
+|---|---|
+| `waitt`: wait for a pin, or give up when a timer runs out | USB clock recovery and NRZI decoding in one instruction; timeouts for any protocol |
+| Run counter: counts equal bits in a row | Bit stuffing in USB, CAN and HDLC |
+| CRC register with a programmable polynomial | Error checks for USB, CAN, Ethernet, SD |
+| Small ALU with parity | UART and PS/2 parity, checksums |
 
-| Protocol | Instructions | Estimated maximum | Checked in simulation against |
-|---|---|---|---|
-| UART TX, 8N1 | 6 | 7.5 Mbaud | UART monitor at 115200 baud with the real fractional divider |
-| UART RX, 8N1, framing error flag | 9 | 7.5 Mbaud | loopback from the TX engine |
-| SPI controller, modes 0 to 3 | 2 + 3 | 15 MHz write, about 5 MHz read | SPI flash stand-in: JEDEC ID and memory read |
-| I2C controller, clock stretching | 19 | 400 kHz as written | I2C sensor stand-in: register read with repeated START and stretching |
-| WS2812 | 4 | 800 kHz (fixed by the LED) | pulse widths against the datasheet windows |
-| PS/2 device to host, parity, watchdog | 15 | 16.7 kHz (fixed by the device) | generated frames, bad parity, stalled clock |
-| JTAG TAP driver | 6 | about 6 MHz TCK | 16-state TAP stand-in: IDCODE read |
-| Low-speed USB receive | 28 | 1.5 Mbit/s | generated packets with stuffing, ±1.5 % clock, bad CRC |
+### Key features
 
-Not done: USB transmit, 10 Mbit Ethernet, CAN, SWD.
+- Programmable engines sharing a 64-instruction memory, each with shift registers, FIFOs, a fractional clock divider, a timer, a CRC register and a run counter
+- Eight working protocol programs (simulation): UART TX and RX, SPI modes 0 to 3, I2C with clock stretching, WS2812, PS/2, JTAG, low-speed USB receive
+- One spec file (`spec/isa.toml`) from which the assembler, model, hardware decoder, documentation and host library tables are all generated
+- Verification: lockstep against a reference model at every clock, formal proofs, functional coverage and mutation testing
 
-## How it is verified
+## Screenshots and demo
 
-| Technique | Result so far | Kind |
-|---|---|---|
-| RTL against the Python model at every clock, pads and every engine register | 893,750 clocks of directed scenarios and 66.8 million clocks of 3,200 random programs: all equal | RTL simulation |
-| Functional coverage | 201 of 201 goals | model |
-| Formal proofs by induction: FIFO, decoder, engine halt/fault/reset, host command | 4 of 4 pass | formal |
-| Assembler round trip | all 36,976 legal words, 5 side-set widths | model |
-| Mutation testing, 120 injected bugs | 115 caught at first; after closing one real hole, every behaviour-changing mutant is caught (3 are equivalent) | RTL simulation and formal |
+There are no screenshots yet; the layout does not exist until hardening passes. To add them:
 
-The details, the bugs found and how each was caught are in [docs/verification.md](docs/verification.md).
+1. **Chip layout:** after a passing `gds` workflow run, open the run's "viewer" page on GitHub Pages, take a screenshot, and save it as `docs/assets/layout.png`.
+2. **Waveform:** build the cocotb test with waveforms on (add `COMPILE_ARGS += -DWAVES` in `test/Makefile`), run `make lockstep`, open `test/tb.fst` in GTKWave or Surfer, show the UART pin `uo_out[4]`, and save as `docs/assets/uart_waveform.png`.
+3. **Test results:** run `make replay` and screenshot the terminal as `docs/assets/replay.png`.
 
-## Reproduce
+Then add them here with `![Chip layout](docs/assets/layout.png)`.
 
-Needs Python 3.11+, Verilator 5, Yosys, Icarus Verilog; `sby` and `bitwuzla` for the proofs.
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Hardware description | SystemVerilog (a conservative subset accepted by Yosys, Verilator and Icarus) |
+| Chip flow | Tiny Tapeout flow on GitHub Actions: LibreLane 3.1.0.dev4, Yosys, OpenROAD, KLayout; PDK IHP SG13CMOS5L |
+| Simulation | Icarus Verilog 13 with cocotb 2.0.1; Verilator 5.054 for the fast replay harness |
+| Formal | SymbiYosys 0.71 with Bitwuzla |
+| Toolchain and model | Python 3.12 (assembler, disassembler, cycle-accurate model, generators) |
+| Tests | pytest, hypothesis |
+| Host software | MicroPython (for the demo board's RP2350) |
+
+## Project structure
+
+```
+pioasic/
+├── spec/isa.toml          Single source of truth: every instruction encoding, register and host command
+├── src/                   The chip itself (SystemVerilog) plus the Tiny Tapeout flow settings
+│   ├── pio_engine.sv        One engine
+│   ├── pio_fifo.sv          4-deep FIFO
+│   ├── pio_host_spi.sv      SPI target the host talks to
+│   ├── tt_um_..._pioasic.sv Top level: engines, memory, pins, flags
+│   ├── pio_decode.sv        Instruction decoder (generated)
+│   ├── pio_isa_pkg.sv       Constants (generated)
+│   ├── config.json          Hardening settings
+│   └── pioasic_synth.abc    Synthesis script used by the flow
+├── tools/                 Python toolchain
+│   ├── pioasic/             Assembler, disassembler, reference model, coverage, test bench
+│   ├── gen.py               Generates the decoder, package, ISA reference and host tables from the spec
+│   ├── mktraces.py          Records model runs for the fast RTL replay
+│   ├── campaign.py          Random-program campaign
+│   ├── mutate.py            Mutation testing
+│   └── cov.py               Functional coverage report
+├── docs/                  Documentation
+│   ├── programs/            The eight protocol programs (.pasm)
+│   ├── isa.md               Instruction set reference (generated)
+│   ├── architecture.md      Why this design, with area numbers
+│   ├── verification.md      How it was verified, every bug found
+│   ├── decisions.md         Every decision and the alternative rejected
+│   ├── rules.md             Competition rules with sources
+│   ├── ai-usage.md          How AI tools were used
+│   ├── DEFENSE.md           Fifty questions a chip designer might ask
+│   └── info.md              Project description for the Tiny Tapeout datasheet
+├── tests/                 Model-level tests, device stand-ins, random program generator
+├── test/                  cocotb lockstep test (run by Tiny Tapeout's CI) and the Verilator replay harness
+├── formal/                Formal proof scripts and properties
+├── host/                  MicroPython host library and demo
+├── study/                 Phase 1 area probes (not the real design)
+├── results/               Numbers from every hardening run, mutation results, random campaign log
+├── handover/              Final handover documents and launch kit
+├── archive/               Superseded files kept for the record
+├── info.yaml              Tiny Tapeout project description (tiles, pins, top module)
+├── Makefile               Every command below
+└── CHANGELOG.md           What was built, by phase
+```
+
+## Prerequisites
+
+- macOS or Linux
+- Python 3.11 or newer
+- Verilator 5, Yosys 0.5x or newer, Icarus Verilog 12 or newer
+- For `make formal` only: SymbiYosys and Bitwuzla
+
+On macOS with Homebrew:
+
+```bash
+brew install verilator yosys icarus-verilog sby bitwuzla
+```
+
+On Ubuntu:
+
+```bash
+sudo apt-get install -y verilator yosys iverilog zlib1g-dev
+```
+
+Hardening needs no local tools: it runs on GitHub Actions when you push.
+
+## Installation
+
+```bash
+git clone https://github.com/anirudh12032008/pioasic.git
+```
+
+```bash
+cd pioasic
+```
+
+```bash
+make .venv
+```
+
+`make .venv` creates a Python virtual environment in `.venv/` and installs the pinned packages in `requirements.txt`.
+
+## How to run
 
 | Command | What it does | Time |
 |---|---|---|
-| `make test` | assembler, model, programs, devices, host library, property tests | about 5 min |
-| `make lint` | Verilator `-Wall` on the RTL | seconds |
-| `make replay` | RTL against the model: directed scenarios and 50 random programs | about 1 min |
-| `make lockstep` | the same comparison in cocotb (this is the test the gate-level run uses) | about 10 min |
-| `make formal` | the four proofs | about 1 min |
-| `make coverage` | functional coverage table | about 2 min |
-| `make mutation` | mutation testing | about 1 hour |
-| `make rtl-area` | pre-layout cell area | about 3 min |
-| `make gen` | regenerate the decoder, the package, the ISA reference and the host tables from `spec/isa.toml` | seconds |
+| `make test` | Assembler, model, all programs, device stand-ins, host library, property tests | about 5 min |
+| `make lint` | Verilator `-Wall` on the hardware | seconds |
+| `make replay` | Hardware against the model at every clock: directed scenarios plus 50 random programs | about 1 min |
+| `make asm` | Assemble and list every example program | seconds |
+| `make coverage` | Functional coverage table | about 2 min |
+| `make formal` | The four formal proofs | about 1 min |
+| `make lockstep` | The same comparison in cocotb on Icarus (what Tiny Tapeout's CI runs) | about 10 min |
+| `make campaign FIRST=10000 N=1000` | More random programs; results appended to `results/random.log` | about 10 min per 1,000 |
+| `make mutation` | Mutation testing (needs `make replay` first) | about 1 hour |
+| `make rtl-area` | Pre-layout cell area | about 3 min |
+| `make gen` | Regenerate everything derived from `spec/isa.toml` | seconds |
 
-## Where things are
+Example: assemble the UART transmitter and see its encoding.
 
-- [spec/isa.toml](spec/isa.toml): the single source for every encoding
-- [docs/isa.md](docs/isa.md): instruction set reference (generated)
-- [docs/architecture.md](docs/architecture.md): why this architecture, with area numbers
-- [docs/programs/](docs/programs/): the protocol programs
-- [docs/decisions.md](docs/decisions.md): every decision and the alternative rejected
-- [docs/rules.md](docs/rules.md): the competition rules with sources
-- [docs/ai-usage.md](docs/ai-usage.md): how AI was used
-- `src/`: RTL. `tools/pioasic/`: assembler and model. `tests/`, `test/`, `formal/`: verification. `host/`: MicroPython library.
+```bash
+cd tools && ../.venv/bin/python -m pioasic.asm ../docs/programs/uart_tx.pasm
+```
+
+Using the chip from the demo board (MicroPython, untested on hardware):
+
+```python
+chip = Pioasic(machine_spi_xfer(spi, cs))
+chip.reset()
+chip.load("uart_tx")
+chip.start(0, "uart_tx", clkdiv=dict(div_int=39, div_frac=16),
+           pins=dict(set_base=12, set_cnt=1, out_base=12, out_cnt=1), ctrl=dict(out_right=1))
+chip.exec(0, 0xA001)   # line idles high
+chip.run(1)
+chip.push(0, ord("A"))  # sends "A" at 115200 baud on uo_out[4]
+```
+
+## Configuration
+
+There are no environment variables, secrets or API keys in this project.
+
+The settings that matter:
+
+| Setting | Where | Meaning |
+|---|---|---|
+| `engines` | `spec/isa.toml` | Number of engines built (1 to 4). Run `make gen` after changing it. |
+| `CLOCK_PERIOD` | `src/config.json` | Timing constraint for hardening, in ns (25 = 40 MHz) |
+| `PL_TARGET_DENSITY_PCT` | `src/config.json` | Placement density for hardening |
+| `clock_hz` | `info.yaml` | Operating clock for the datasheet (36 MHz) |
+| `tiles` | `info.yaml` | Chip area: `8x4` |
+| `BIT` | `docs/programs/usb_ls_rx.pasm` | Clocks per USB bit (24 at 36 MHz) |
+
+## Current status and known limitations
+
+**Works, in simulation:**
+- All eight protocol programs, against independent device stand-ins
+- The hardware matches the reference model at every clock: about 67 million clocks of directed and random programs, no mismatch
+- Four formal proofs pass; 201 of 201 coverage goals hit; every behaviour-changing injected bug caught by mutation testing
+- Timing closes at 40 MHz in the hardening flow
+
+**Not done or not working:**
+- **No layout has passed precheck.** Four engines do not fit the available wiring in 8x4 tiles. Smaller versions (2 and 3 engines) are being hardened; see `results/README.md`.
+- The clock was lowered from the planned 60 MHz to 36 MHz, which rules out 10 Mbit Ethernet.
+- Host SPI reads need SCK at most clk/6 (writes work up to clk/4). Recommended: clk/8 (4.5 MHz).
+- The TX pin is low from reset until a program sets it high, which a UART receiver sees as a break.
+- USB transmit, Ethernet and CAN are not written.
+- Nothing has run on an FPGA or real silicon.
+
+## Roadmap
+
+In priority order: a passing layout with precheck and gate-level simulation; 100,000 random programs; a protocol added after the design is frozen (CAN); USB transmit; hardware testing. Full details and exact steps: [handover/REMAINING_WORK.md](handover/REMAINING_WORK.md).
+
+## Documentation
+
+| Document | For |
+|---|---|
+| [handover/ONE_PAGE_SUMMARY.md](handover/ONE_PAGE_SUMMARY.md) | The whole project on one page |
+| [handover/SHORT_GUIDE.md](handover/SHORT_GUIDE.md) | Setup, use, key files and status in under 10 pages |
+| [handover/FULL_GUIDE.md](handover/FULL_GUIDE.md) | Everything, with plain-language summaries and a glossary |
+| [handover/REMAINING_WORK.md](handover/REMAINING_WORK.md) | What is left and exactly how to do it |
+| [handover/launch-kit.md](handover/launch-kit.md) | Social posts, video script and shot list |
+| [docs/isa.md](docs/isa.md) | Instruction set reference |
+| [docs/verification.md](docs/verification.md) | Verification results and the bug log |
+
+## License and credits
+
+Apache License 2.0, see [LICENSE](LICENSE). The project started from Tiny Tapeout's [ttihp-verilog-template](https://github.com/TinyTapeout/ttihp-verilog-template), which is Apache-2.0, so the whole project keeps that licence.
+
+- Author: Anirudh Sahu
+- Built with substantial help from an AI coding assistant (Claude); see [docs/ai-usage.md](docs/ai-usage.md)
+- Inspired by the RP2040's PIO block and TI's PRU, both named in the competition brief
+- Tiny Tapeout for the template, flow and shuttle; IHP for the open PDK
