@@ -25,9 +25,10 @@ Each scenario runs once on the model, which records its inputs, its pads and its
 | Directed: program, device and corner scenarios, including CAN receive and USB transmit (70 traces) | 1,046,344 | all equal |
 | Random programs, seeds 0 to 199 (`make replay N=200`) | 4,061,734 | all equal |
 | Random programs, seeds 1000 to 3999 (`make campaign FIRST=1000 N=3000`, log in `results/random.log`) | 62,780,789 | all equal |
+| **Random programs on GitHub Actions: 100,000 programs, all distinct seeds** (`results/campaign.md`) | **2,090,684,788** | **all equal** |
 | cocotb on Icarus (`make lockstep`): 24 directed scenarios and 3 random seeds | about 942,000 | 25 of 25 tests pass |
 
-`make lockstep` runs this in cocotb on Icarus, which is the form the gate-level flow uses. `make replay` runs the same comparison compiled with Verilator, comparing the pads and a CRC of every engine register at every clock, about a thousand times faster. The nightly workflow in `.github/workflows/nightly.yaml` is set up to run 25,000 random programs a night; it has not run yet because the repository is not on GitHub.
+`make lockstep` runs this in cocotb on Icarus, which is the form the gate-level flow uses. `make replay` runs the same comparison compiled with Verilator, comparing the pads and a CRC of every engine register at every clock, about a thousand times faster. The workflow in `.github/workflows/nightly.yaml` runs 25,000 random programs per run on GitHub Actions; four runs on 30 November reached the 100,000-program target.
 
 A random scenario is 64 random instructions (97 % legal), random configuration for all four engines, random pin activity, and 40 random host actions: pushes, pops, status reads, injected instructions, flag writes, engine resets, and rewrites of configuration and memory while engines run. Host SCK varies from clk/4 to clk/8.
 
@@ -126,5 +127,5 @@ The engine proof was checked for vacuity: with `&& !fault` removed from the run 
 | 14 | USB transmit program | Reading the data-bit count with `out x, 32` fed that word's lowest bit into the run counter, so the first stuffed bit came one bit early | The independent decoder in the test compared the line against a reference bit stream and found the first difference at bit 21 |
 | 15 | CAN test | The stuff-error test corrupted the wrong bit (index 6 instead of 5) | The test failed while the frame tests passed; the frame layout showed the off-by-one |
 
-No RTL-versus-model difference has been found by lockstep, in 4.96 million clocks. The RTL was written from the model after the model's bugs were fixed, which is the likely reason. Mutation testing (`results/mutation.md`) is the evidence that the comparison would notice a difference if there were one.
+No RTL-versus-model difference has been found by lockstep, in about 2.16 billion clocks. The RTL was written from the model after the model's bugs were fixed, which is the likely reason. Mutation testing (`results/mutation.md`) is the evidence that the comparison would notice a difference if there were one.
 | 13 | Verification gap | The run counter, divider and several engine bits were not in the compared state, so a run-counter bug could hide | Mutation testing: a surviving mutant. They are compared now. |
