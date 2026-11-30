@@ -1,6 +1,6 @@
 ; Low-speed USB receive: clock recovery, NRZI decode, bit unstuffing, CRC16, end of packet.
 ; 28 instructions. No protocol-specific hardware: it uses the timer, the run counter and the CRC.
-; Config: tick = clk (60 MHz, exactly 40 ticks per 1.5 Mbit/s bit), in pin 0 = D+, in pin 1 = D-,
+; Config: tick = clk (36 MHz, exactly 24 ticks per 1.5 Mbit/s bit), in pin 0 = D+, in pin 1 = D-,
 ;         in_count 2, shift right, autopush 32 (4 bytes per FIFO word), run counter = "count ones", threshold 6,
 ;         CRC polynomial 0x8005, initial value all ones, tap on IN.
 ; Idea: in NRZI a transition means 0 and "no transition for one bit time" means 1.
@@ -8,10 +8,12 @@
 ;   - An edge re-arms the timer for 1.5 bits, which is the clock recovery: every edge resyncs.
 ;   - A timeout means a 1 bit; the timer is re-armed for exactly one more bit.
 ;   - After six 1 bits the next edge is a stuffed 0, which is dropped.
-; The timer values are the bit times minus the instructions executed on each path.
-.define T_EDGE  44             ; timeout lands 60 clocks (1.5 bits) after the edge
-.define T_STUFF 46             ; the same point, on the shorter unstuff path
-.define T_ONE   34             ; timeout lands 40 clocks (1 bit) after the previous one
+; The timer values are the bit times minus the ticks spent on each path, so they follow from BIT.
+; For another clock, change BIT to clk / 1.5 MHz (it must be an even whole number of at least 18).
+.define BIT     24             ; clocks per bit: 36 MHz / 1.5 MHz
+.define T_EDGE  BIT * 3 / 2 - 16   ; timeout lands 1.5 bits after the edge
+.define T_STUFF BIT * 3 / 2 - 14   ; the same point, on the shorter unstuff path
+.define T_ONE   BIT - 6            ; timeout lands 1 bit after the previous one
 .side_set 0
 .wrap_target
 idle:   wait 1 pin 0            ; start of packet: idle J -> K, D+ rises

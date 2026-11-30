@@ -122,7 +122,7 @@ class Pioasic:
 
 def machine_spi_xfer(spi, cs):
     """Build the `xfer` function from a MicroPython machine.SPI and a chip-select machine.Pin.
-    Keep SCK at or below one eighth of the chip clock (7.5 MHz at 60 MHz)."""
+    Keep SCK at or below one eighth of the chip clock (4.5 MHz at 36 MHz)."""
     def xfer(tx, nread):
         cs(0)
         spi.write(tx)

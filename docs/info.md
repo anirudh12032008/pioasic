@@ -15,8 +15,8 @@ example programs in `docs/programs/` in the repository.
 
 ## How to test
 
-Clock the design at 60 MHz and reset it. Use SPI mode 0, MSB first, with SCK at or below
-7.5 MHz: SCK on `ui_in[0]`, MOSI on `ui_in[1]`, chip select (active low) on `ui_in[2]`,
+Clock the design at 36 MHz and reset it. Use SPI mode 0, MSB first, with SCK at or below
+4.5 MHz: SCK on `ui_in[0]`, MOSI on `ui_in[1]`, chip select (active low) on `ui_in[2]`,
 MISO on `uo_out[0]`. The first byte clocked out of MISO in any transaction is `0x50`.
 
 With the MicroPython library in `host/`:
@@ -25,7 +25,7 @@ With the MicroPython library in `host/`:
 chip = Pioasic(machine_spi_xfer(spi, cs))
 chip.reset()
 chip.load("uart_tx")
-chip.start(0, "uart_tx", clkdiv=dict(div_int=65, div_frac=27),
+chip.start(0, "uart_tx", clkdiv=dict(div_int=39, div_frac=16),
            pins=dict(set_base=12, set_cnt=1, out_base=12, out_cnt=1), ctrl=dict(out_right=1))
 chip.exec(0, 0xA001)   # line idles high
 chip.run(1)

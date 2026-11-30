@@ -325,7 +325,7 @@ def usb_packet_levels(pid, data, corrupt=False):
     return out + [(0, 0), (0, 0), (0, 1)]
 
 
-def usb_run(data, bit_clocks=40.0, corrupt=False):
+def usb_run(data, bit_clocks=24.0, corrupt=False):
     """Returns (bench, received bytes, crc register >> 16). The host drains the FIFO while the packet arrives."""
     b, _ = setup(0, "usb_ls_rx", pins=dict(in_base=0, in_cnt=2),
                  clkdiv=dict(run_len=6, crc_ones=1), ctrl=dict(in_right=1, autopush=1), poly=0x80050000)
@@ -365,7 +365,7 @@ def test_usb_ls_rx_packet_with_stuffing():
 
 def test_usb_ls_rx_tolerates_clock_offset_and_flags_bad_crc():
     data = [0xDE, 0xAD, 0xBE, 0xEF, 0x01]
-    for bit_clocks in (39.4, 40.6):                               # +/-1.5 %, the low-speed tolerance
+    for bit_clocks in (23.64, 24.36):                             # +/-1.5 %, the low-speed tolerance
         _, got, residue = usb_run(data, bit_clocks)
         assert got[2:7] == data and residue == 0x800D, bit_clocks
     _, got, residue = usb_run(data, corrupt=True)

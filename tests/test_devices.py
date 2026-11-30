@@ -3,16 +3,16 @@ from devices import I2cSensor, JtagTap, SpiFlash, UartMonitor, Ws2812Strip
 from test_programs import i2c_bench, i2c_word, setup
 
 
-def test_uart_tx_at_115200_baud_from_60mhz():
-    """Real divider: 60 MHz / (8 ticks x 115200) = 65.104, so 65 + 27/256. Checks the fractional divider."""
-    b, _ = setup(0, "uart_tx", clkdiv=dict(div_int=65, div_frac=27),
+def test_uart_tx_at_115200_baud_from_36mhz():
+    """Real divider: 36 MHz / (8 ticks x 115200) = 39.0625, so 39 + 16/256. Checks the fractional divider."""
+    b, _ = setup(0, "uart_tx", clkdiv=dict(div_int=39, div_frac=16),
                  pins=dict(set_base=12, set_cnt=1, out_base=12, out_cnt=1), ctrl=dict(out_right=1),
                  extra=["set pins, 1"])
-    mon = UartMonitor(clk_per_bit=round(60e6 / 115200))
+    mon = UartMonitor(clk_per_bit=round(36e6 / 115200))
     b.wire = lambda bench, uo, line: mon.step(uo >> 4 & 1)
     b.ctrl(run=1)
     b.push(0, 0x70, 0x69, 0x6F)
-    b.clk(521 * 10 * 3 + 2000)
+    b.clk(313 * 10 * 3 + 2000)
     assert mon.bytes == [0x70, 0x69, 0x6F] and mon.errors == []
 
 
@@ -79,11 +79,11 @@ def test_i2c_wrong_address_is_not_acknowledged():
     assert sensor.log == ["S", 0x20, "N", "P"]
 
 
-def test_ws2812_timing_at_60mhz():
-    """Real divider 7.5 (125 ns per tick). The strip checks every pulse against the datasheet windows."""
-    b, _ = setup(0, "ws2812", clkdiv=dict(div_int=7, div_frac=128), pins=dict(side_base=10),
+def test_ws2812_timing_at_36mhz():
+    """Real divider 4.5 (125 ns per tick at 36 MHz). The strip checks every pulse against the datasheet windows."""
+    b, _ = setup(0, "ws2812", clkdiv=dict(div_int=4, div_frac=128), pins=dict(side_base=10),
                  ctrl=dict(autopull=1, pull_thresh=24))
-    strip = Ws2812Strip(ns_per_clk=1e9 / 60e6)
+    strip = Ws2812Strip(ns_per_clk=1e9 / 36e6)
     b.wire = lambda bench, uo, line: strip.step(uo >> 2 & 1)
     b.ctrl(run=1)
     colours = [0x00FF00, 0xA50F3C, 0xFFFFFF, 0x000001]

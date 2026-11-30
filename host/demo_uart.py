@@ -8,12 +8,12 @@ from pioasic_host import Pioasic, machine_spi_xfer
 
 
 def main(spi_id, sck, mosi, miso, cs, text=b"pioasic\n"):
-    spi = SPI(spi_id, baudrate=5_000_000, polarity=0, phase=0, sck=Pin(sck), mosi=Pin(mosi), miso=Pin(miso))
+    spi = SPI(spi_id, baudrate=4_000_000, polarity=0, phase=0, sck=Pin(sck), mosi=Pin(mosi), miso=Pin(miso))
     chip = Pioasic(machine_spi_xfer(spi, Pin(cs, Pin.OUT, value=1)))
     chip.reset()
     chip.load("uart_tx")
-    # 60 MHz / (8 ticks per bit * 115200) = 65.104 -> 65 + 27/256.  TX is protocol pin 12 = uo_out[4]
-    chip.start(0, "uart_tx", clkdiv=dict(div_int=65, div_frac=27),
+    # 36 MHz / (8 ticks per bit * 115200) = 39.0625 -> 39 + 16/256.  TX is protocol pin 12 = uo_out[4]
+    chip.start(0, "uart_tx", clkdiv=dict(div_int=39, div_frac=16),
                pins=dict(set_base=12, set_cnt=1, out_base=12, out_cnt=1), ctrl=dict(out_right=1))
     chip.exec(0, 0xA001)            # set pins, 1: line idles high
     chip.run(0b0001)

@@ -184,6 +184,7 @@ module tt_um_anirudh12032008_pioasic (
   assign uio_out = pad_out[7:0];
   assign uio_oe  = pad_oe;
 
-  wire _unused = &{ena, pad_out[9:8], 1'b0};
+  // With fewer than four engines, the sticky bits of the empty slots are read by nothing.
+  wire _unused = &{ena, pad_out[9:8], exec_stall, txover, rxover, 1'b0};
 endmodule
 `default_nettype wire

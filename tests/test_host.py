@@ -20,18 +20,18 @@ def test_host_library_sends_uart_text():
     chip.reset()
     chip.load("ws2812")                       # something else first, so uart_tx is relocated
     assert chip.load("uart_tx") == 4
-    chip.start(0, "uart_tx", clkdiv=dict(div_int=65, div_frac=27),
+    chip.start(0, "uart_tx", clkdiv=dict(div_int=39, div_frac=16),
                pins=dict(set_base=12, set_cnt=1, out_base=12, out_cnt=1), ctrl=dict(out_right=1))
     chip.exec(0, assemble("set pins, 1")[0].words[0])
     # The TX pad is low from reset until the line above runs, which a receiver sees as a break.
     # The monitor is attached after that, as a real receiver would be enabled after setup.
-    mon = UartMonitor(clk_per_bit=round(60e6 / 115200))
+    mon = UartMonitor(clk_per_bit=round(36e6 / 115200))
     b.wire = lambda bench, uo, line: mon.step(uo >> 4 & 1)
     b.clk(600)
     chip.run(0b0001)
     for byte in b"pio":
         chip.push(0, byte)
-    b.clk(521 * 10 * 3 + 2000)
+    b.clk(313 * 10 * 3 + 2000)
     assert bytes(mon.bytes) == b"pio" and mon.errors == []
     assert chip.gstatus()["run"] == 1 and chip.status(0)["fault"] == 0
 
